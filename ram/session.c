@@ -7,7 +7,18 @@ enum { WHITE=0xffff, GREEN=0x5ff3, AMBER=0xfd60, CANCELLED=40, TIMER_FAILED=41 }
 static void say(unsigned row,uint16_t color,const char *s){
     unsigned n=0;
     while(n<20 && s[n])++n;
-    friendly_line(row,color,s,n);
+    // The kit displays unsupported characters as blanks.
+    char visible[21];
+    for(unsigned i=0;i<n;i++){
+        char c=s[i];
+        if(c>='a' && c<='z')c-=32;
+        if(c=='_')c='-';
+        visible[i]=((c>='A' && c<='Z') || (c>='0' && c<='9') ||
+            c==' ' || c=='-' || c=='.' || c=='/' || c==':' || c=='<' ||
+            c=='>' || c=='+')?c:'?';
+    }
+    visible[n]=0;
+    friendly_line(row,color,visible,n);
 }
 static int hold_result(int rc){
     say(13,WHITE,"END IN 10 SECONDS");
@@ -44,7 +55,7 @@ static void page(unsigned index,unsigned detail){
             const struct candidate *item=&list->files[i];
             char label[16]={' ',' ',0};
             label[0]=i==index?'>':' ';
-            label[1]=item->status?'!':' ';
+            label[1]=item->status?'?':' ';
             for(unsigned j=0;j<13;j++)if(!(label[j+2]=item->name[j]))break;
             say(i+4,i==index?GREEN:item->status?AMBER:WHITE,label);
         }

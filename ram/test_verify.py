@@ -47,3 +47,11 @@ assert fixed.index('__bss_start')<fixed.index('*(.pool')<fixed.index('__bss_end'
 assert place_pool(fixed)==fixed
 reject(place_pool,'unrecognised layout')
 print('PASS: aligned USB pool, bounds, orphan detection and script checks')
+startup=wrap_app(raw[:8]+b'FM-1 STARTUP TEST'+raw[25:],'fm1')
+assert validate(startup,1,addresses,"startup")==17920
+reject(validate,fm,1,addresses,"startup")
+reject(validate,startup,1,addresses)
+for name in ("friendly_fm1_usb","usb_enum_buf","usb_host_init","msc_read_sectors",
+             "fm1_catalog","probe_run","flash_erase","flash_write","flash_program"):
+    reject(validate,startup,1,dict(addresses,**{name:start+16}),"startup")
+print("PASS startup profile and forbidden driver checks")

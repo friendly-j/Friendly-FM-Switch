@@ -7,3 +7,5 @@ cc "${flags[@]}" ram/test.c library.c -o build/session-test
 cc "${flags[@]}" -DSMK_PREVIEW ram/test.c -o build/smk-test
 build/session-test
 build/smk-test
+cc "${flags[@]}" ram/startup_test.c -o build/startup-test
+build/startup-test

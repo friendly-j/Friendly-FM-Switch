@@ -22,11 +22,11 @@ int friendly_tick(void){
         if(ticks<=20)return 0;
         if(ticks<=130)return 4;
         if(ticks==136)return 1;
-        if(ticks==142)return 4;
+        if(ticks==142){assert(!strcmp(rows[5],">?B.FWS"));return 4;}
         if(ticks==148){assert(!strcmp(rows[4],"B.FWS")&&!strcmp(rows[8],"MODEL MISMATCH"));return 8;}
         if(ticks==154)return 2;
         if(ticks==160)return 4;
-        if(ticks==166){assert(!strcmp(rows[6],"FM-1_900")&&!strcmp(rows[8],"READ OK"));return 8;}
+        if(ticks==166){assert(!strcmp(rows[6],"FM-1-900")&&!strcmp(rows[8],"READ OK"));return 8;}
         if(ticks==172)return 8;
         return 0;
     case 6:case 7:return ticks<=20 ? 0 : 4;

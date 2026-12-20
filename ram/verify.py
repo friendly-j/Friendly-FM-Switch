@@ -5,7 +5,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-def validate(data,board,symbols):
+def validate(data,board,symbols,profile="normal"):
     def require(ok,msg):
         if not ok:
             raise ValueError(msg)
@@ -21,8 +21,15 @@ def validate(data,board,symbols):
             <symbols['__exception_stack_top']<=symbols['__main_stack_bottom']
             <symbols['__main_stack_top']<=symbols['__ram_end']<=0x1c7f000,"RAM overlap")
     require(symbols['__main_stack_top']-symbols['__main_stack_bottom']>=16384,"stack size")
-    require(('friendly_fm1_usb' in symbols)==(board==1),"unexpected host linkage")
-    if board==1:
+    require(profile in ("normal","startup"),"unknown profile")
+    if profile=="startup":
+        require(board==1 and b"FM-1 STARTUP TEST" in data,"wrong startup image")
+        for name in symbols:
+            require(not any(x in name for x in ("usb_host_", "usb_hub_", "msc_", "fm1_catalog",
+                    "probe_run", "flash_erase", "flash_program", "flash_write")), "unexpected driver: "+name)
+    host=board==1 and profile=="normal"
+    require(('friendly_fm1_usb' in symbols)==host,"unexpected host linkage")
+    if host:
         buf=symbols.get('usb_enum_buf',0)
         require(buf%4==0 and symbols['__bss_start']<=buf and buf+256<=symbols['__bss_end'],
                 "USB enumeration buffer outside aligned, cleared RAM")
@@ -48,13 +55,13 @@ def check_map(lines,symbols):
         raise ValueError('unexpected linker map format or section order')
 
 if __name__=="__main__":
-    nm,elf,image,board=sys.argv[1:]
+    nm,elf,image,board,*profile=sys.argv[1:]
     symbols={}
     for line in subprocess.check_output([nm,'--defined-only',elf],text=True).splitlines():
         parts=line.split()
         if len(parts)==3:
             symbols[parts[2]]=int(parts[0],16)
     data=Path(image).read_bytes()
-    ram=validate(data,int(board),symbols)
+    ram=validate(data,int(board),symbols,*profile)
     check_map(Path(elf).with_suffix('.map').read_text().splitlines(),symbols)
     print(f'{image}: {len(data)} bytes, {ram} bytes with BSS and stacks, {0x4f000-ram} bytes spare')

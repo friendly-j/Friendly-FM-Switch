@@ -4,6 +4,11 @@ Private engineering builds for review only. Do not install, flash, rename to MEN
 
 ## Scope
 
+- friendlystart.app is the FM-1 startup-only trial. Keep the Mac connected.
+  It has its own session object without the host, filesystem or package reader.
+  The runtime stops device USB during startup. OCT and PLAY only show key names.
+  REC exits, as does a timeout after about 30 seconds. The kit then resets
+  into download mode. Hardware behaviour still requires verification.
 - friendlyfm.app uses the FM-1 USB reader with the m-apps display and startup. The Mac must be physically disconnected before host mode. A powered splitter has to supply the drive and support data. The app cannot verify the cable change or power source. A release of all four monitored buttons for about 200 ms and a fresh PLAY hold for about one second are required. REC cancels while waiting. A timeout exits without scanning.
 - friendlysmk.app checks the SMK-37 family and displays a message only. It contains no FM-1 host adapter. The calibration signature cannot distinguish all SMK variants. The intended keyboard is the Pro.
 - The 48 MHz check narrows the supported startup path but cannot prove which loader called the app. Review is for M-Flasher run-ram only. The kit stops device USB at ROM startup and returns to download mode by reset when finished. It does not automatically launch the installed synth. USB host teardown precedes browsing. Errors without a file list and the SMK display test stay visible for about ten seconds.
@@ -19,7 +24,7 @@ before validation. A drive read error discards the results.
 
 The screen shows a snapshot after USB shutdown. OCT− and OCT+ move the
 selection. PLAY displays the file name, the package ID if accepted, and
-the check result. An exclamation mark flags an error. REC goes back or exits.
+the check result. A question mark before a filename flags an error. Underscores appear as dashes on the display. REC goes back or exits.
 The browser exits after about 60 seconds of inactivity. READ OK means the
 package passed the current header, model, size and flash payload checksum
 checks. It does not establish authenticity, bootability or safe installation.
