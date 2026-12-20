@@ -76,3 +76,22 @@ jobs:
           path: build/*/switch.a
           retention-days: 1
           if-no-files-found: error
+      - name: Fetch FM1-EMU for offline preview checks
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: joakimeriksson/fm1-emu
+          ref: 05c3ba2389966c64c2103e7dcae3740dcaf458d6
+          path: external/fm1-emu
+          persist-credentials: false
+      - name: Build preview and exercise PLAY and REC in FM1-EMU
+        run: TOOLCHAIN="$RUNNER_TEMP/tools" bash emu/build.sh
+      - name: Save tested FM-1 emulator preview
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: fm1-emu-preview
+          path: |
+            build/emu/*.fwsc
+            build/emu/*.bmp
+            build/emu/README.md
+          retention-days: 1
+          if-no-files-found: error

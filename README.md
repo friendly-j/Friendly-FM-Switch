@@ -1,4 +1,7 @@
-# Friendly FM Switch 0.5
+# Friendly FM Switch
+
+See [0.8 emulator preview](emu/README.md) for the FM-1 menu and emulator controls.
+
 Read-only powered USB hub project for the FM-1 and SMK-37 Pro. No installer or flashable image is included.
 
 ## Try it
