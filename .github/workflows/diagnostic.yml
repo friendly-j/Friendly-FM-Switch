@@ -69,6 +69,19 @@ jobs:
             ram/README.md
           retention-days: 1
           if-no-files-found: error
+      - name: Check FM-1 RAM log reader and decoder
+        run: |
+          export TOOLCHAIN="$RUNNER_TEMP/tools" PI32V2_RUST="$RUNNER_TEMP/pi32v2-rust-1.100.0-1-linux-x64"
+          bash ram/logreader.sh external/apps
+      - name: Save the separate FM-1 RAM log reader for review
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: fm1-log-reader
+          path: |
+            external/apps/build/fm1/logread.bin
+            external/apps/build/fm1/logread.symbols
+          retention-days: 1
+          if-no-files-found: error
       - name: Save non-flashable libraries
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
