@@ -13,13 +13,23 @@ else
 fi
 ir=build/FM1/host.ll
 "$compiler" "${arch[@]}" "${flags[@]}" -S -emit-llvm fm1_host.c -o "$ir"
+screen=build/FM1/screen.ll
+"$compiler" "${arch[@]}" "${flags[@]}" -S -emit-llvm fm1_screen.c -o "$screen"
+grep -q '@friendly_fm1_screen(' "$screen"
 grep -q '@friendly_fm1_usb(' "$ir"
-if grep -E '@(msc_write_sectors|usb_host_write_sectors|fl_erase|fl_prog|boot_disk_main)' "$ir"; then
+if grep -E '@(msc_write_sectors|usb_host_write_sectors|fl_erase|fl_prog|boot_disk_main)' "$ir" "$screen"; then
   echo 'Unexpected write or updater symbol in diagnostic' >&2
   exit 1
 fi
-echo "Host IR checked for ${arch[1]}"
+echo "Host and screen IR checked for ${arch[1]}"
 if [[ -n "${TOOLCHAIN:-}" ]]; then
   "$compiler" "${arch[@]}" "${flags[@]}" -c fm1_host.c -o build/FM1/host.o
-  "$TOOLCHAIN/bin/llvm-size" build/FM1/host.o
+  "$compiler" "${arch[@]}" "${flags[@]}" -c fm1_screen.c -o build/FM1/screen.o
+  "$TOOLCHAIN/bin/llvm-size" build/FM1/{host,screen,probe,library}.o
+  "$TOOLCHAIN/bin/llvm-size" build/FM1/{host,screen,probe,library}.o |
+    awk 'NR>1 { total += $4 } END {
+      if (NR!=5 || total<=0) exit 1
+      print "Object subtotal:",total,"bytes. MODD boot region: 81920 bytes."
+      if (total>81920) exit 1
+    }'
 fi

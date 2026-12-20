@@ -21,3 +21,11 @@ The manual build now checks a separate FM-1 host object using [MODD](https://git
 Run `python3 selftest.py /path/to/modd` for the simulated mass storage command tests. Run `bash check-host.sh /path/to/modd` for a freestanding 32-bit Clang intermediate-code check. Set TOOLCHAIN as above for the actual pi32v2 object build. The symbol check detects named write helpers left in optimised code. It cannot rule out inlined writes or verify electrical behaviour.
 
 The platform must supply trusted FM-1 identification, marker reads, a running clock, watchdog setup, display callbacks and exclusive USB access. The adapter checks the profile before USB startup and turns off the controller after success or failure. It is single-use per boot until repeat initialisation is verified. The SMK-37 Pro needs separate platform validation. No boot entry, linked image or installer is provided.
+
+## 0.6 preview · FM-1 diagnostic screen
+
+The FM-1-only entry function in fm1_screen.c expects an independently verified board, an active timer and watchdog, exclusive LCD and USB access, and platform-supplied metadata and time callbacks. It rejects mismatched markers before panel setup. It streams 240 RGB565 pixels at a time to the panel, using a 480-byte scanline. Screen, probe and scratch buffers together are limited to 34 KiB at compile time. A panel timeout during initialisation prevents USB startup. A later panel fault suppresses further display transfers while the USB check finishes and detaches.
+
+Run bash build.sh before the target version of check-host.sh. The manual workflow does this and reports an object subtotal against the pinned MODD boot region of 80 KiB. This comparison excludes startup, runtime, stack, alignment and linker placement. It does not establish fit in any other bootloader. The screen object stays outside the downloadable libraries.
+
+The local selftest includes a simulated LCD transport. Hardware appearance, timing, recovery and the real splitter still need verification. No bootable output is produced.
