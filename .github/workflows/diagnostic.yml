@@ -1,0 +1,31 @@
+name: Friendly FM Switch diagnostics
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  dual:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Verify both board profiles using synthetic files
+        run: python3 selftest.py
+      - name: Verify compiler and cross-compile both libraries
+        run: |
+          set -euo pipefail
+          pkg=pi32v2-llvm-23.1.6-2-linux-x64.tar.xz
+          curl --fail --silent --show-error --location --retry 2 "https://github.com/jvitkauskas/pi32v2-llvm/releases/download/pi32v2-23.1.6-2/$pkg" -o "$RUNNER_TEMP/$pkg"
+          echo "b9aa6878a3e9863d54f7dea96ec5dd2e4f438b02a1503f7b042fa601bb5e4c22  $RUNNER_TEMP/$pkg" | sha256sum -c -
+          mkdir "$RUNNER_TEMP/tools"
+          tar -xJf "$RUNNER_TEMP/$pkg" -C "$RUNNER_TEMP/tools" --strip-components=1
+          TOOLCHAIN="$RUNNER_TEMP/tools" bash ./build.sh
+      - name: Save non-flashable libraries
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: switch-libraries
+          path: build/*/switch.a
+          retention-days: 1
+          if-no-files-found: error

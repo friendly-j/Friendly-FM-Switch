@@ -1,0 +1,99 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Friendly FM Switch · Desktop simulator</title>
+<style>
+*{box-sizing:border-box}body{background:#101719;color:#eef4ef;font:16px/1.5 system-ui;margin:0}main{max-width:950px;margin:5vh auto;padding:0 20px}header,.line{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}header{border-bottom:1px solid #465052;padding-bottom:15px}small,label,b{font:600 12px ui-monospace,monospace;letter-spacing:1px;color:#9be8cf}h1{font-size:32px;margin:0;letter-spacing:-1px}h2{font-size:21px;overflow-wrap:anywhere;margin:8px 0}p{color:#bfcbcb;font-size:14px}section{border:1px solid #435152;background:#192326;padding:21px;border-radius:15px;margin:15px 0}article{display:grid;grid-template-columns:1fr 1fr;gap:16px}article section{margin:0;min-width:0}button,select,input{background:#2b393c;color:white;font:inherit;padding:11px;border:1px solid #54686a;border-radius:8px;max-width:100%;margin:6px 0}select,input[type=text]{width:100%}button{cursor:pointer;font-weight:600;font-size:14px}button:hover{border-color:white}button.primary{background:#9be8cf;color:#101719}button:disabled{opacity:.45;cursor:default}#map{display:grid;grid-template-columns:repeat(32,1fr);gap:3px;margin:14px 0}i{height:11px;background:#415155;border-radius:2px}.delta{background:#ffb76b}.lock{background:#94a4ed}#notice{color:#ffd198;overflow-wrap:anywhere}#log{font:13px/1.65 ui-monospace,monospace;white-space:pre-wrap;overflow-wrap:anywhere;color:#bed4d2}input[type=file]{font-size:13px} @media(max-width:660px){article{grid-template-columns:1fr}main{margin:15px auto}section{padding:15px}}
+</style><main><header><h1>Friendly FM <span style="color:#9be8cf">Switch</span></h1><small>0.3 / OFFLINE SIMULATOR</small></header>
+<p>Model a firmware change in browser memory. No device connection, uploads or flash writes. Reloading clears the session.</p>
+<section><label for="device">DEVICE PROFILE · MANUAL SELECTION</label><select id="device"><option value="0">FM-1 A</option><option value="1">FM-1 B</option><option value="2">SMK-37 Pro · White</option></select><p id="scope"></p></section><article><section><small>01 / CURRENT SLOT</small><h2 id="current"></h2><label for="song">PROJECT NOTE · SIMULATED</label><input type="text" id="song" maxlength="56" placeholder="Name a song to test recall"><p>Change the note, switch away, then return to check automatic recall. Notes stand in for project data.</p></section>
+<section><small>02 / NEXT SLOT</small><h2>Firmware library</h2><select id="choice" aria-label="Target firmware"></select><input id="files" aria-label="Add files" type="file" multiple accept=".fwsc,.slt"><p>Import matching packages or snapshots. Each profile keeps its own slots. Demo images are synthetic.</p></section></article>
+<section><div class="line"><small>03 / FLASH COMPARISON</small><strong id="stats"></strong></div><div id="map"></div><p>Each block represents 4 KiB. <span style="color:#ffb76b">Orange changes</span> · Grey stays · <span style="color:#94a4ed">Blue is protected</span></p>
+<div class="line"><div><button class="primary" id="go">Switch &amp; recall</button> <button id="cut">Simulate USB loss halfway</button></div><button id="retry" hidden>Retry from backup state</button></div><div id="notice" role="status"></div></section>
+<section><small>04 / SESSION LOG</small><div id="log"></div></section>
+<p>For your actual comparison, add both files at once, switch into one, then select the other. A package models a clean install on first use. A snapshot supplies its saved sectors. Checks cover loaded regions, excluding OTA and USR members. They cannot establish authenticity or bootability. This model assumes the recovery program can restart independently. It does not execute synth code or emulate USB timing.</p></main>
+<script>
+'use strict';
+const B=4096, start=4,end=255, total=256*B;
+const blank=()=>new Uint8Array(total).fill(255);
+function check(ok,msg='Invalid or damaged file'){if(!ok)throw Error(msg)}
+const u16=(a,i)=>a[i]|a[i+1]<<8,u32=(a,i)=>(u16(a,i)+65536*u16(a,i+2))>>>0;
+function crc16(a){let c=0;for(let b of a){c^=b<<8;for(let j=0;j<8;j++)c=((c<<1)^(c&32768?4129:0))&65535}return c}
+function crc32(a){let c=-1;for(let b of a){c^=b;for(let j=0;j<8;j++)c=(c>>>1)^((c&1)?0xedb88320:0)}return (~c)>>>0}
+function decode(a){let k=65535;return a.map(x=>{let b=x^(k&255);k=((k<<1)^(k&32768?4129:0))&65535;return b})}
+function parse(raw){
+ let mem=blank();
+ if(u32(raw,0)===0x544f4c53){
+ check(raw.length>=512&&raw[4]===1&&raw[5]===board&&u16(raw,6)===512&&crc32(raw.slice(0,508))===u32(raw,508));
+ check(raw.length===512+B*u32(raw,8)&&crc32(raw.subarray(512))===u32(raw,112)&&(raw[16]&16));
+ let p=512;for(let n=0;n<256;n++)if(raw[16+(n>>3)]&(1<<(n%8))){check(allowed(n)&&p+B<=raw.length);mem.set(raw.subarray(p,p+B),n*B);p+=B}check(p===raw.length);return mem
+ }
+ check(raw.length>=1044);let id='',prefix=20;
+ while(raw[prefix*48+47]===125){prefix++;check(prefix<=40)}
+ for(let i=0;i<prefix&&raw[i*48+47]!==125;i++)id+=String.fromCharCode(raw[i*48+47]-i-1);
+ check(id.startsWith(board===1?'FM-1_':'SMK-37 Pro_'),'Wrong or unknown model for this profile');
+ let a=new Uint8Array(raw.length-prefix);for(let i=0;i<a.length;i++)a[i]=raw[i+Math.min(prefix,Math.floor(i/47))];
+ let h=decode(a.slice(0,64)),n=u16(h,8),len=u32(h,4);
+ check(n>0&&n<=12&&len<=a.length&&len>=64+n*80&&crc16(h.slice(2))===u16(h,0)&&crc16(a.slice(64,64+n*80))===u16(h,2));
+ let regions=[],app=false;
+ for(let j=0;j<n;j++){
+ let e=decode(a.slice(64+j*80,144+j*80)),type=u16(e,0),off=u32(e,8),size=u32(e,12),at=type?u32(e,20):0;
+ if(type===100||type===50)continue;
+ check([0,101,102].includes(type),'Unsupported package section');
+ check(size>0&&off>=64+n*80&&off+size<=len&&at+size<=total&&crc16(a.subarray(off,off+size))===u16(e,4),'Invalid firmware region or checksum');
+ if(!type){check(!app&&String.fromCharCode(...e.slice(64,74))==='flash.bin\0'&&size>start*B);app=true}
+ else check(at>=start*B&&at%B===0&&at+size<=end*B);
+ check(board===1||at>=194*B||at+size<=192*B,"Overlaps Pro calibration or Bluetooth");let lo=Math.max(start*B,at),hi=Math.min(end*B,at+size);
+ check(regions.length<6&&!regions.some(([x,y])=>lo<y&&x<hi));regions.push([lo,hi]);mem.set(a.subarray(off+lo-at,off+hi-at),lo)
+ }
+ check(app);return mem
+}
+let board=1,device=0,busy=false;
+const profiles=[],names=['FM-1 A','FM-1 B','White SMK-37 Pro'];
+function allowed(n){return n>=start&&n<end&&(board===1||(board===2&&n!==192&&n!==193))}
+function changes(a,b){let out=[];for(let n=start;n<end;n++)if(allowed(n))for(let i=n*B;i<(n+1)*B;i++)if(a[i]!==b[i]){out.push(n);break}return out}
+function copy(a,b,list){for(let i of list)if(allowed(i))a.set(b.subarray(i*B,(i+1)*B),i*B)}
+// UI
+const $=id=>document.getElementById(id);
+let slots=[],active=0,pending=false,flash,events=[];
+function add(name,data){slots.push({name,data,note:''});$('choice').add(new Option(slots.length+' · '+name,slots.length-1))}
+function log(s){events.unshift(s);$('log').textContent=events.slice(0,8).join('\n')}
+function draw(){
+ $('device').disabled=pending||busy;
+ $('scope').textContent=board===1?'FM-1 packages and FM-1 slots only. Startup and key sectors stay protected.':'Pro packages and SMK-37 family slots. Bluetooth and calibration sectors 192–193 stay protected alongside startup and key sectors. Snapshot headers cannot distinguish Pro from Elite.';
+ let target=slots[+$('choice').value],diff=changes(flash,target.data);
+ $('current').textContent=pending?'Recovery required':slots[active].name;
+ $('map').innerHTML=Array.from({length:256},(_,i)=>'<i class="'+(!allowed(i)?'lock':diff.includes(i)?'delta':'')+'"></i>').join('');
+ $('stats').textContent=diff.length+' of '+(board===1?251:249)+' writable sectors differ';
+ $('go').disabled=pending||busy||target===slots[active];$('cut').disabled=$('go').disabled||diff.length<2;
+ for(let k of ['choice','song','files'])$(k).disabled=pending||busy;
+ $('retry').hidden=!pending;
+ $('notice').textContent=pending?'USB read failed. Simulated flash is incomplete. Reconnect and retry in this model.':'';
+}
+function swap(cut){
+ let j=+$('choice').value,t=slots[j],diff=changes(flash,t.data);
+ if(!pending){slots[active].note=$('song').value;log('Saved '+slots[active].name)}
+ if(cut){copy(flash,t.data,diff.slice(0,Math.floor(diff.length/2)));pending=true;log('Interrupted after '+Math.floor(diff.length/2)+' changes. Previous slot retained.')}
+ else{copy(flash,t.data,diff);check(!changes(flash,t.data).length);log((pending?'Recovered ':'Loaded ')+t.name+' · '+diff.length+' sectors changed');pending=false;$('choice').value=active;active=j;$('song').value=t.note}
+ draw()
+}
+$('files').onchange=async()=>{
+ busy=true;draw();let first=slots.length;let files=Array.from($('files').files);
+ for(let f of files){try{check(f.size<=4194304&&slots.length<42,'Limit of 4 MiB per file and 40 imports');let data=parse(new Uint8Array(await f.arrayBuffer()));add(f.name,data);log('Parsed '+f.name)}catch(e){log('Skipped '+f.name+' · '+e.message)}}
+ if(!pending&&slots.length>first)$('choice').value=first;$('files').value='';busy=false;draw()
+};
+$('choice').onchange=draw;$('go').onclick=$('retry').onclick=()=>swap(false);$('cut').onclick=()=>swap(true);
+function selectDevice(d){
+ if(busy||pending)return;
+ if(slots.length){slots[active].note=$('song').value;profiles[device]={slots,active,flash,choice:$('choice').value}}
+ device=d;board=d===2?2:1;const saved=profiles[d];slots=[];active=0;$('choice').length=0;
+ if(saved){
+   slots=saved.slots;active=saved.active;flash=saved.flash;
+   slots.forEach((s,i)=>$('choice').add(new Option((i+1)+' · '+s.name,i)));
+   $('choice').value=saved.choice;
+ }else{
+   add('Demo A',blank().fill(15,start*B,(board===1?147:157)*B));
+   add('Demo B',slots[0].data.slice().fill(72,start*B,(board===1?144:154)*B));
+   flash=slots[0].data.slice();$('choice').value=1;
+ }
+ $('song').value=slots[active].note;log(names[d]+' · manual profile, no device attached');draw()
+}
+$('device').onchange=()=>selectDevice(+$('device').value);$('device').value=0;selectDevice(0)
+</script></html>

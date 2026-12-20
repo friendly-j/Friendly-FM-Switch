@@ -1,0 +1,17 @@
+build/
+__pycache__/
+.DS_Store
+*.fwsc
+*.FWS
+*.fws
+*.slt
+*.SLT
+*.bin
+*.BIN
+!drive/MBOOT/PROBE.BIN
+*.DAT
+*.img
+*.zip
+*.o
+*.a
+.env*
