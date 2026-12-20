@@ -39,6 +39,8 @@ int friendly_fm1_usb(struct probe *p,uint8_t *ram_arg,uint32_t id,marker_read re
 static int markers(uint32_t a,uint8_t *dest){(void)a;memset(dest,0xff,8);return 0;}
 static int panel(void){return friendly_fm1_screen(0x856014,markers,boot_ms);}
 int main(int argc,char **argv){
+    assert(glyph('+')!=glyph('?') && glyph('.')!=glyph('?'));
+    assert(glyphs[glyph('+')][2]==62 && glyphs[glyph('.')][1]==96);
     assert(argc==2);
     assert(friendly_fm1_screen(0,markers,boot_ms)==WRONG_MODEL);
     assert(!init_count&&!usb_calls);

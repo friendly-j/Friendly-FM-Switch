@@ -18,7 +18,7 @@ static void render(struct menu m){
     static const char *const names[]={"SKIFF","SLOOP","FM1 DOCK"};
     const uint16_t mint=0x67f5, white=0xffff, grey=0xad97, amber=0xfd48;
     draw(0,"FRIENDLY FM SWITCH",mint);
-    draw(1,"FM-1  DEMO  0-8",amber);
+    draw(1,"FM-1  DEMO  0.8",amber);
     draw(2,m.page==LIST?"SAMPLE LIBRARY":m.page==DETAIL?"PREVIEW SELECTION":"SIMULATION ONLY",grey);
     for(unsigned i=0;i<3;i++){
         if(m.page==LIST){
