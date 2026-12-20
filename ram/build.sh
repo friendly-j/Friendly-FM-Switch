@@ -5,6 +5,11 @@ apps="$(cd "$1" && pwd)"
 fw="$(cd "$2/firmware" && pwd)"
 cd "$apps"
 mkdir -p build/bridge
+# Expose the existing sticky SPI timeout flag in the disposable checkout.
+panel=m-bootloader/rust/src/display.rs
+if ! grep -q 'pub fn friendly_panel_active' "$panel"; then
+  printf '\npub fn friendly_panel_active() -> bool { display().active }\n' >> "$panel"
+fi
 for app in friendlyfm friendlysmk friendlystart; do
   mkdir -p "apps/$app"
   cp "$root/ram/main.rs" "apps/$app/main.rs"

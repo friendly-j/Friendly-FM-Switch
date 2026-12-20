@@ -6,13 +6,27 @@ Private engineering builds for review only. Do not install, flash, rename to MEN
 
 - friendlystart.app is the FM-1 startup-only trial. Keep the Mac connected.
   It has its own session object without the host, filesystem or package reader.
-  The runtime stops device USB during startup. OCT and PLAY only show key names.
+  The runtime stops device USB during startup. Panel test 2 shows red, green
+  and blue bars, a countdown and button labels. The kit cycles the OCT and PLAY
+  lights during waits. OCT and PLAY have no storage or launch functions.
   REC exits, as does a timeout after about 30 seconds. The kit then resets
   into download mode. Hardware behaviour still requires verification.
 - friendlyfm.app uses the FM-1 USB reader with the m-apps display and startup. The Mac must be physically disconnected before host mode. A powered splitter has to supply the drive and support data. The app cannot verify the cable change or power source. A release of all four monitored buttons for about 200 ms and a fresh PLAY hold for about one second are required. REC cancels while waiting. A timeout exits without scanning.
 - friendlysmk.app checks the SMK-37 family and displays a message only. It contains no FM-1 host adapter. The calibration signature cannot distinguish all SMK variants. The intended keyboard is the Pro.
 - The 48 MHz check narrows the supported startup path but cannot prove which loader called the app. Review is for M-Flasher run-ram only. The kit stops device USB at ROM startup and returns to download mode by reset when finished. It does not automatically launch the installed synth. USB host teardown precedes browsing. Errors without a file list and the SMK display test stay visible for about ten seconds.
 - Neither application loads SLOOP or SKIFF into execution memory. The FM-1 reads a 32 KiB pattern and checks firmware files. No flash writes, sample changes or save migration are part of this test.
+
+## Reading panel test 2 results
+
+The startup build exposes the display driver's existing active flag in the
+disposable build checkout. A successful transfer cannot confirm visible pixels.
+The RAM log records initialisation, bars (stage 1), labels (2), the first 16
+key transitions (3), REC (4), timer fault (5), and five-second updates (6).
+Stage 3 reports current keys. Stages 4–6 report all keys seen so far, combined
+as bits OCT− 1, OCT+ 2, PLAY 4 and REC 8. Tick counts are nominal 10 ms.
+Return codes are 0 for REC, 34 for initialisation failure, 40 for normal timeout,
+41 for a timer or platform fault, 42 for bars, 43 for labels and 44 for redraw
+failure. Use the matching startup app when decoding the log.
 
 ## FM-1 file browser
 

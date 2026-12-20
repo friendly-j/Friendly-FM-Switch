@@ -9,6 +9,13 @@ unsafe extern "C" {
 #[unsafe(no_mangle)]
 pub extern "C" fn friendly_tick() -> i32 {
     app::feed();
+    #[cfg(friendly_start)]
+    {
+        // Use the kit's normal FM-1 menu LED multiplexing between key scans.
+        board::board_wait(10, true);
+        if platform::hal_fault() { return -1; }
+    }
+    #[cfg(not(friendly_start))]
     if !platform::hal_delay_us(10_000) { return -1; }
     board::board_keys() as i32
 }
@@ -28,6 +35,21 @@ pub unsafe extern "C" fn friendly_marker(offset: u32, dest: *mut u8) -> i32 {
     unsafe {core::ptr::copy_nonoverlapping(bytes.as_ptr(),dest,8)};
     0
 }
+#[cfg(friendly_start)]
+#[unsafe(no_mangle)]
+pub extern "C" fn panel_event(stage:u32, tick:u32, keys:u32) -> i32 {
+    let active = display::friendly_panel_active();
+    kit::log!("panel stage ", stage, " tick ", tick, " keys ", keys,
+              " active ", active as u32);
+    active as i32
+}
+#[cfg(friendly_start)]
+#[unsafe(no_mangle)]
+pub extern "C" fn panel_bars() {
+    display::rect(0, 0, 80, 48, 0xf800);
+    display::rect(80, 0, 80, 48, 0x07e0);
+    display::rect(160, 0, 80, 48, 0x001f);
+}
 fn main(mhz:u32) -> i32 {
     // The kit's ROM route sets 48 MHz. Reject the 60 MHz menu path.
     if mhz != 48 || app::folder()!=0 {return 30;}
@@ -40,7 +62,10 @@ fn main(mhz:u32) -> i32 {
     let smk= &a==b"trimdat\0" || &b==b"TRIMCOPY";
     if smk!=(expected==2) || !matches!(id,0x856014 | 0xb36014) {return 33;}
     board::board_init(smk);
-    let result=if display::init(expected) {
+    let ready=display::init(expected);
+    #[cfg(friendly_start)]
+    kit::log!("FM-1 panel v2 init ", ready as u32);
+    let result=if ready {
         // Single synchronous session. No board or display reference is held across C.
         unsafe {friendly_session(id)}
     } else {34};
