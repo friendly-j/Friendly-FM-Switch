@@ -1,0 +1,15 @@
+# Friendly FM Switch 0.5
+Read-only powered USB hub project for the FM-1 and SMK-37 Pro. No installer or flashable image is included.
+
+## Try it
+Open simulator.html offline for the 0.3 interface demonstration. For the current library tests run `python3 selftest.py` on a computer with Python 3 and a C compiler. See DIAGNOSTICS.md for the optional FAT32 drive test. Do not flash PROBE.BIN. It is a test pattern.
+
+## Build
+Run the manual workflow under Actions → Friendly FM Switch diagnostics → Run workflow. No automatic runs on pushes. The standard Linux job has an eight-minute timeout. Artifacts expire after one day. Verify your included minutes and budget before starting. No account billing settings are changed by the project.
+
+Locally, use Linux x86-64 and the verified compiler release specified in .github/workflows/diagnostic.yml. Set TOOLCHAIN to its extracted directory and run bash ./build.sh. Both build/FM1/switch.a and build/SMK37/switch.a are static libraries. Rust is not needed for this C milestone. Rust integration with m-bootloader and m-apps is pending.
+
+## What was verified
+The Linux host tests cover the two board guards, wrong-board rejection, mock hub, interrupted reads and synthetic packages. The shared C code and target guards compile with pi32v2 LLVM 23.1.6-2 for R3. Each archive has 2,748 bytes of object text before final linking. That excludes platform code, runtime, buffers and stack. Bootloader fit is unknown.
+
+target.h expects an already selected USB volume, a sector callback, hardware metadata and 32 KiB scratch RAM. Provide memset at link time. The separate MODD integration example is a draft. USB controller startup, hub enumeration on real hardware, board display, linker placement, recovery and installation remain unverified. The SMK family heuristics cannot distinguish all variants. No writes are authorised by a model match.
