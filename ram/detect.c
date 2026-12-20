@@ -27,7 +27,7 @@ static int detect(uint32_t *blocks){
 #endif
 int friendly_session(uint32_t id){
     if(id!=0x856014 && id!=0xb36014)return 33;
-    LINE(0,"FM-1 USB DETECT");
+    LINE(0,"FM-1 USB DETECT 2");
     LINE(2,"CAPACITY ONLY");
     LINE(4,"DISCONNECT MAC");
     LINE(5,"FIT POWERED USB");
@@ -50,7 +50,8 @@ int friendly_session(uint32_t id){
         if(!armed || k!=4){hold=0;if(k)up=0;continue;}
         if(++hold<100)continue;
         for(unsigned i=2;i<14;i++)LINE(i,"");
-        LINE(3,"CHECKING USB");
+        LINE(3,"STARTING USB HOST");
+        LINE(4,"WAITING FOR SIGNAL");
         uint32_t blocks=0;
         int result=detect(&blocks);
         LINE(3,"USB HOST OFF");
@@ -62,11 +63,11 @@ int friendly_session(uint32_t id){
             friendly_line(6,0x07e0,label,sizeof label-1);
         }else if(result==TIMEOUT)LINE(5,"USB TIMEOUT");
         else if(result==HUB_ERROR)LINE(5,"USB HOST ERROR");
-        else if(result==41)LINE(5,"TIMER ERROR");
+        else if(result==41){LINE(4,"");LINE(5,"TIMER ERROR");}
         else LINE(5,"BAD CAPACITY");
-        LINE(8,"UNPLUG SPLITTER");
-        LINE(10,"30 SEC TO EXIT");
-        for(unsigned i=0;i<3000;i++)if(friendly_tick()<0)return 41;
+        LINE(10,"UNPLUG SPLITTER");
+        LINE(12,"60 SEC TO EXIT");
+        for(unsigned i=0;i<6000;i++)if(friendly_tick()<0)return 41;
         return result;
     }
     return 40;

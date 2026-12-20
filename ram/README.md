@@ -18,7 +18,11 @@ Private engineering builds for review only. Do not install, flash, rename to MEN
   connected. On battery, disconnect the Mac, connect the powered splitter
   and drive, then press and release OCT+ and hold PLAY for one second.
   REC cancels before the scan. After USB shutdown the result appears for
-  about 30 seconds. Remove the splitter before reset. The app logs sector
+  about 60 seconds. Remove the splitter as soon as USB HOST OFF appears.
+  Photograph the HOST CODE and step name if present before the screen resets.
+  NO USB SIGNAL means no attachment was observed. NO DISK READY means a
+  signal was observed but no drive became ready before timeout. HUB DISCOVERY
+  and DISK STARTUP can each cover several underlying errors. The app logs sector
   count, logical block size and host status. Detection does not prove the
   drive contains the intended files. Hardware trials are pending.
 - friendlyfm.app uses the FM-1 USB reader with the m-apps display and startup. The Mac must be physically disconnected before host mode. A powered splitter has to supply the drive and support data. The app cannot verify the cable change or power source. A release of all four monitored buttons for about 200 ms and a fresh PLAY hold for about one second are required. REC cancels while waiting. A timeout exits without scanning.
