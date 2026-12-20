@@ -1,0 +1,16 @@
+# Friendly FM Switch 0.7 · RAM integration candidates
+
+Private engineering builds for review only. Do not install, flash, rename to MENU.BIN or run on an instrument yet. These are RAM apps, with no firmware installer. Never load one via M-UPGRADE. No backup files belong in this repository.
+
+## Scope
+
+- friendlyfm.app uses the FM-1 USB reader with the m-apps display and startup. The Mac must be physically disconnected before host mode. A powered splitter has to supply the drive and support data. The app cannot verify the cable change or power source. A release of all four monitored buttons for about 200 ms and a fresh PLAY hold for about one second are required. REC cancels while waiting. A timeout exits without scanning.
+- friendlysmk.app checks the SMK-37 family and displays a message only. It contains no FM-1 host adapter. The calibration signature cannot distinguish all SMK variants. The intended keyboard is the Pro.
+- The 48 MHz check narrows the supported startup path but cannot prove which loader called the app. Review is for M-Flasher run-ram only. The kit stops device USB at ROM startup and returns to download mode by reset when finished. It does not automatically launch the installed synth. The 10-second result screen is a timed observation window. USB host teardown precedes it after a scan.
+- Neither application loads SLOOP or SKIFF into execution memory. The FM-1 reads a 32 KiB pattern and checks a firmware file. No flash writes, sample changes or save migration are part of this test.
+
+## Build and review
+
+The manual diagnostic workflow pins m-apps, m-bootloader and MODD. The m-apps runtime supplies the entry, stacks, zero initialisation, clock setup, watchdog, reset, keys and panel drivers. The C USB adapter uses MODD. The separate 0.6 LCD object is still compile-checked and is excluded from the RAM link. The new memory check uses the kit slot 0x01C30000 to below 0x01C7F000 with the log above it. The earlier MODD boot area is a different layout.
+
+Use bash ram/test.sh and python3 ram/test_verify.py /path/to/m-bootloader for local checks. The workflow also runs build.sh, check-host.sh and ram/build.sh with isolated Linux checkouts. The final check reads linker symbols and the APP1 trailer. Inspect both maps for unexpected sections, DMA placement and write paths, and verify actual stack use, timeout behaviour and USB handover before any hardware trial. The symbol checks alone cannot prove absence of writes or successful recovery. Do not distribute the private candidates without a licence and source review.

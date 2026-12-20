@@ -18,6 +18,24 @@ jobs:
           ref: 33cf22366b64c856fd980e3b3e711d246e40e312
           path: external/modd
           persist-credentials: false
+      - name: Fetch m-apps runtime
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: jvitkauskas/m-apps
+          ref: bed22d34ee090924ef19b9fb7967d96b4240789e
+          path: external/apps
+          persist-credentials: false
+      - name: Fetch matching RAM app platform
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: jvitkauskas/m-bootloader
+          ref: 6e6aeaa62cda3bcb8dc6487d684b00c6f480379f
+          path: external/apps/m-bootloader
+          persist-credentials: false
+      - name: Exercise RAM handover and image checks
+        run: |
+          bash ram/test.sh
+          python3 ram/test_verify.py external/apps/m-bootloader
       - name: Verify both board profiles using synthetic files
         run: python3 selftest.py
       - name: Check MODD mass storage commands with simulated transfers
@@ -32,6 +50,25 @@ jobs:
           tar -xJf "$RUNNER_TEMP/$pkg" -C "$RUNNER_TEMP/tools" --strip-components=1
           TOOLCHAIN="$RUNNER_TEMP/tools" bash ./build.sh
           TOOLCHAIN="$RUNNER_TEMP/tools" bash check-host.sh external/modd
+      - name: Build and check RAM candidates with pinned pi32v2 Rust
+        run: |
+          set -euo pipefail
+          name=pi32v2-rust-1.100.0-1-linux-x64
+          curl -fsSL --retry 2 "https://github.com/jvitkauskas/pi32v2-rust/releases/download/pi32v2-1.100.0-1/$name.tar.xz" -o "$RUNNER_TEMP/$name.tar.xz"
+          echo "efc89e3cd13b38a22d6698b3d965c0a754bda31c0299afc9b4d73f0a73595690  $RUNNER_TEMP/$name.tar.xz" | sha256sum -c -
+          tar -xJf "$RUNNER_TEMP/$name.tar.xz" -C "$RUNNER_TEMP"
+          export TOOLCHAIN="$RUNNER_TEMP/tools" PI32V2_RUST="$RUNNER_TEMP/$name"
+          bash ram/build.sh external/apps external/modd
+      - name: Retain RAM candidates and maps for review only
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: ram-review-only
+          path: |
+            external/apps/build/any/friendly*.app
+            external/apps/build/any/friendly*.map
+            ram/README.md
+          retention-days: 1
+          if-no-files-found: error
       - name: Save non-flashable libraries
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:

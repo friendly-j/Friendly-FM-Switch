@@ -29,3 +29,7 @@ The FM-1-only entry function in fm1_screen.c expects an independently verified b
 Run bash build.sh before the target version of check-host.sh. The manual workflow does this and reports an object subtotal against the pinned MODD boot region of 80 KiB. This comparison excludes startup, runtime, stack, alignment and linker placement. It does not establish fit in any other bootloader. The screen object stays outside the downloadable libraries.
 
 The local selftest includes a simulated LCD transport. Hardware appearance, timing, recovery and the real splitter still need verification. No bootable output is produced.
+
+## 0.7 RAM integration
+
+See [RAM build and review notes](ram/README.md). These separate targets are for review only. The manual workflow now builds RAM candidates alongside the earlier libraries.

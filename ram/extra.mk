@@ -1,0 +1,7 @@
+# Include after the pinned m-apps Makefile. Universal kit avoids assuming
+# a board on failure. The two payloads get separate board-specific trailers.
+friendlysmk_CFG := --cfg friendly_smk
+$(eval $(call APP_template,friendlyfm,any))
+$(eval $(call APP_template,friendlysmk,any))
+build/any/friendlyfm.elf: build/bridge/fm.o build/bridge/host.o build/bridge/probe.o build/bridge/library.o
+build/any/friendlysmk.elf: build/bridge/smk.o
