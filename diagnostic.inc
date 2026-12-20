@@ -10,6 +10,16 @@ static int diagnose(enum model expected,struct probe *p,uint8_t *ram,uint32_t je
     int r=switch_probe(p,ram);
     if(r){fm1_usb_off();line(4,result_text(r));return r;}
     line(4,"32 KIB VERIFIED");
+    if(m==FM1){
+        line(6,"CHECKING FILES");
+        r=fm1_catalog(p);
+        fm1_usb_off();
+        for(unsigned i=0;i<p->catalog.count;i++){
+            if(!p->catalog.files[i].status){line(7,p->catalog.files[i].identity);break;}
+        }
+        line(9,result_text(r));
+        return r;
+    }
     line(6,"CHECKING FILE");
     struct info info;
     r=package_scan(p,m,&info);

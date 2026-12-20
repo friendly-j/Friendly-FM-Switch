@@ -1,5 +1,7 @@
 # Friendly FM Switch
 
+The [0.9 FM-1 RAM diagnostic](ram/README.md) adds a read-only FAT32 file browser for engineering review. Hardware testing is pending.
+
 See [0.8 emulator preview](emu/README.md) for the FM-1 menu and emulator controls.
 
 Read-only powered USB hub project for the FM-1 and SMK-37 Pro. No installer or flashable image is included.

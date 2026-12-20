@@ -58,6 +58,7 @@ static int find_entry(struct probe *p,uint32_t *c,const char *name,int dir,uint3
     return BAD_CHAIN;
 }
 int probe_run(struct probe *p,sector_reader read,uint32_t sectors,uint8_t *out){
+    p->catalog.count=p->catalog.more=0;
     p->read=read;p->capacity=sectors;p->bytes=p->reads=0;
     TRY(mount32(p));
     uint32_t c=dword(p->sector+44);
@@ -102,5 +103,65 @@ int package_scan(struct probe *p,enum model m,struct info *out){
     TRY(find_entry(p,&c,"CHECK   FWS",0,&size));
     struct cursor cursor={p,c,0};
     return inspect_stream(stream_read,&cursor,size,m,out);
+}
+// Snapshot directory metadata before reading files. Both use the same sector buffer.
+static int collect(struct probe *p,uint32_t c,struct catalog *list){
+    uint32_t seen[128];
+    for(unsigned step=0;step<128 && valid(p,c);step++){
+        for(unsigned k=0;k<step;k++)if(seen[k]==c)return BAD_CHAIN;
+        seen[step]=c;
+        for(unsigned s=0;s<p->spc;s++){
+            TRY(get(p,p->data+(c-2)*p->spc+s));
+            for(unsigned i=0;i<512;i+=32){
+                const uint8_t *e=p->sector+i;
+                if(!e[0])return 0;
+                // Ignore deleted, hidden, system, volume, LFN and directory entries.
+                if(e[0]==229 || e[0]=='.' || e[0]==' ' || (e[11]&0x1e) ||
+                   e[8]!='F' || e[9]!='W' || e[10]!='S')continue;
+                if(list->count==MAX_FILES){list->more=1;return 0;}
+                struct candidate *f=&list->files[list->count++];
+                unsigned n=0;
+                while(n<8 && e[n]!=' '){
+                    f->name[n]=(e[n]>=33 && e[n]<=126)?(char)e[n]:'?';
+                    n++;
+                }
+                for(unsigned j=0;j<5;j++)f->name[n+j]=".FWS"[j];
+                f->cluster=word(e+26)|(word(e+20)<<16);
+                f->size=dword(e+28);
+                f->identity[0]=0;
+            }
+        }
+        TRY(next(p,&c));
+        if(c>=0xffffff8)return 0;
+    }
+    return BAD_CHAIN;
+}
+int fm1_catalog(struct probe *p){
+    struct catalog *list=&p->catalog;
+    list->count=list->more=p->reads=0;
+    TRY(mount32(p));
+    uint32_t c=dword(p->sector+44);
+    TRY(find_entry(p,&c,"MBOOT      ",16,0));
+    TRY(find_entry(p,&c,"FM1        ",16,0));
+    int r=collect(p,c,list);
+    if(r){list->count=0;return r;}
+    if(!list->count)return NOT_FOUND;
+    unsigned passed=0;
+    for(unsigned i=0;i<list->count;i++){
+        struct candidate *f=&list->files[i];
+        struct cursor cursor={p,f->cluster,0};
+        struct info info;
+        p->reads=0;
+        f->status=valid(p,f->cluster)?inspect_stream(stream_read,&cursor,f->size,FM1,&info):BAD_CHAIN;
+        if(f->status==IO_FAIL){list->count=0;return IO_FAIL;}
+        if(!f->status){
+            for(unsigned j=0;j<sizeof f->identity;j++){
+                f->identity[j]=info.identity[j];
+                if(!info.identity[j])break;
+            }
+            passed++;
+        }
+    }
+    return passed?0:list->files[0].status;
 }
 #endif

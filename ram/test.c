@@ -18,6 +18,17 @@ int friendly_tick(void){
     case 3:return -1;
     case 4:return ticks>20 && ticks<120 ? 4 : 0;
     case 5:return ticks<=20 ? 0 : 5; // chord
+    case 8:
+        if(ticks<=20)return 0;
+        if(ticks<=130)return 4;
+        if(ticks==136)return 1;
+        if(ticks==142)return 4;
+        if(ticks==148){assert(!strcmp(rows[4],"B.FWS")&&!strcmp(rows[8],"MODEL MISMATCH"));return 8;}
+        if(ticks==154)return 2;
+        if(ticks==160)return 4;
+        if(ticks==166){assert(!strcmp(rows[6],"FM-1_900")&&!strcmp(rows[8],"READ OK"));return 8;}
+        if(ticks==172)return 8;
+        return 0;
     case 6:case 7:return ticks<=20 ? 0 : 4;
     default:return 0;
     }
@@ -28,6 +39,14 @@ int friendly_fm1_usb(struct probe *p,uint8_t *ram,uint32_t id,marker_read read8,
     assert(p&&ram&&id==0x856014&&read8==friendly_marker&&now()==0&&ticks==120);
     scans++;
     line(7,"FM-1_900");
+    if(mode==8){
+        p->catalog.count=2;
+        strcpy(p->catalog.files[0].name,"A.FWS");
+        strcpy(p->catalog.files[0].identity,"FM-1_900");
+        strcpy(p->catalog.files[1].name,"B.FWS");
+        p->catalog.files[1].status=WRONG_MODEL;
+        return 0;
+    }
     return mode==6?0:TIMEOUT;
 }
 #endif
@@ -37,13 +56,14 @@ int main(void){
     assert(!strcmp(rows[7],"USB HOST OFF"));
     puts("PASS SMK display only");
 #else
-    int expected[]={40,40,40,41,40,40,0,TIMEOUT};
-    for(mode=0;mode<8;mode++){
+    int expected[]={40,40,40,41,40,40,0,TIMEOUT,0};
+    for(mode=0;mode<9;mode++){
         scans=ticks=0;
         assert(friendly_session(0x856014)==expected[mode]);
         assert(scans==(mode>=6));
-        if(scans)assert(!strcmp(rows[11],mode==6?"READ OK":"USB TIMEOUT"));
+        if(mode==8)assert(ticks==172);
+        else if(scans)assert(!strcmp(rows[11],mode==6?"READ OK":"USB TIMEOUT"));
     }
-    puts("PASS FM-1: 8 handover scenarios");
+    puts("PASS FM-1: 9 handover and catalog scenarios");
 #endif
 }

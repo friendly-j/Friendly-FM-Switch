@@ -26,7 +26,58 @@ static uint32_t elapsed(void){return (fm1_ticks()-start)/(1000u*FM1_TICKS_PER_US
 #else
 static uint32_t elapsed(void){return 0;}
 #endif
+// The host is already off. Only display the in-memory scan results.
+static void page(unsigned index,unsigned detail){
+    const struct catalog *list=&volume.catalog;
+    const struct candidate *f=&list->files[index];
+    for(unsigned i=2;i<15;i++)say(i,WHITE,"");
+    say(2,AMBER,"USB OFF - UNPLUG");
+    if(detail){
+        say(4,WHITE,f->name);
+        say(6,WHITE,f->identity);
+        say(8,f->status?AMBER:GREEN,result_text(f->status));
+        say(10,WHITE,"NO APP STARTED");
+        say(12,WHITE,"REC BACK");
+    }else{
+        say(3,WHITE,list->more?"FIRST 8 FILES":"MBOOT FM1");
+        for(unsigned i=0;i<list->count;i++){
+            const struct candidate *item=&list->files[i];
+            char label[16]={' ',' ',0};
+            label[0]=i==index?'>':' ';
+            label[1]=item->status?'!':' ';
+            for(unsigned j=0;j<13;j++)if(!(label[j+2]=item->name[j]))break;
+            say(i+4,i==index?GREEN:item->status?AMBER:WHITE,label);
+        }
+        say(12,WHITE,"OCT MOVE PLAY INFO");
+        say(13,WHITE,"REC EXIT");
+    }
+    say(14,AMBER,"READ ONLY 60S IDLE");
+}
+static int browse(int result){
+    unsigned index=0,detail=0,released=0;
+    page(index,detail);
+    for(unsigned idle=0;idle<6000;idle++){
+        int key=friendly_tick();
+        if(key<0)return TIMER_FAILED;
+        if(!key){if(released<5)released++;continue;}
+        unsigned fresh=released==5;
+        released=0;
+        if(!fresh)continue;
+        if(key==8){
+            if(!detail)return result;
+            detail=0;
+        }else if(detail)continue;
+        else if(key==4)detail=1;
+        else if(key==1)index=index?index-1:volume.catalog.count-1;
+        else if(key==2)index=index+1==volume.catalog.count?0:index+1;
+        else continue;
+        idle=0;
+        page(index,detail);
+    }
+    return result;
+}
 static int scan(uint32_t id){
+    volume.catalog.count=0;
 #ifndef HOST_TEST
     uint32_t saved_clock=FM1_CLK_CON1;
     // Never take over a running timer with an incompatible configuration.
@@ -47,7 +98,7 @@ static int scan(uint32_t id){
 int friendly_session(uint32_t id){
     for(unsigned i=0;i<15;i++)say(i,WHITE,"");
     say(0,GREEN,"FRIENDLY FM SWITCH");
-    say(1,WHITE,"0.7 RAM TEST");
+    say(1,WHITE,"0.9 RAM TEST");
 #ifdef SMK_PREVIEW
     (void)id;
     say(3,GREEN,"SMK-37 FAMILY");
@@ -71,6 +122,7 @@ int friendly_session(uint32_t id){
         if(++held<100)continue;
         for(unsigned i=3;i<13;i++)say(i,WHITE,"");
         int result=scan(id);
+        if(volume.catalog.count)return browse(result);
         say(11,result?AMBER:GREEN,result==TIMER_FAILED?"TIMER BUSY":result_text(result));
         say(12,WHITE,"UNPLUG USB");
         return hold_result(result);

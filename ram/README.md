@@ -1,4 +1,4 @@
-# Friendly FM Switch 0.7 · RAM integration candidates
+# Friendly FM Switch 0.9 · RAM integration candidates
 
 Private engineering builds for review only. Do not install, flash, rename to MENU.BIN or run on an instrument yet. These are RAM apps, with no firmware installer. Never load one via M-UPGRADE. No backup files belong in this repository.
 
@@ -6,8 +6,24 @@ Private engineering builds for review only. Do not install, flash, rename to MEN
 
 - friendlyfm.app uses the FM-1 USB reader with the m-apps display and startup. The Mac must be physically disconnected before host mode. A powered splitter has to supply the drive and support data. The app cannot verify the cable change or power source. A release of all four monitored buttons for about 200 ms and a fresh PLAY hold for about one second are required. REC cancels while waiting. A timeout exits without scanning.
 - friendlysmk.app checks the SMK-37 family and displays a message only. It contains no FM-1 host adapter. The calibration signature cannot distinguish all SMK variants. The intended keyboard is the Pro.
-- The 48 MHz check narrows the supported startup path but cannot prove which loader called the app. Review is for M-Flasher run-ram only. The kit stops device USB at ROM startup and returns to download mode by reset when finished. It does not automatically launch the installed synth. The 10-second result screen is a timed observation window. USB host teardown precedes it after a scan.
-- Neither application loads SLOOP or SKIFF into execution memory. The FM-1 reads a 32 KiB pattern and checks a firmware file. No flash writes, sample changes or save migration are part of this test.
+- The 48 MHz check narrows the supported startup path but cannot prove which loader called the app. Review is for M-Flasher run-ram only. The kit stops device USB at ROM startup and returns to download mode by reset when finished. It does not automatically launch the installed synth. USB host teardown precedes browsing. Errors without a file list and the SMK display test stay visible for about ten seconds.
+- Neither application loads SLOOP or SKIFF into execution memory. The FM-1 reads a 32 KiB pattern and checks firmware files. No flash writes, sample changes or save migration are part of this test.
+
+## FM-1 file browser
+
+The RAM candidate requires the existing MBOOT/PROBE.BIN pattern. It checks
+up to eight visible files with FAT short names ending in .FWS in MBOOT/FM1,
+in directory order. CHECK.FWS still works. Use simple names such as SKIFF.FWS.
+Long filename records and nested folders are ignored. The file limit applies
+before validation. A drive read error discards the results.
+
+The screen shows a snapshot after USB shutdown. OCT− and OCT+ move the
+selection. PLAY displays the file name, the package ID if accepted, and
+the check result. An exclamation mark flags an error. REC goes back or exits.
+The browser exits after about 60 seconds of inactivity. READ OK means the
+package passed the current header, model, size and flash payload checksum
+checks. It does not establish authenticity, bootability or safe installation.
+No file is launched. The separate 0.8 emulator menu still uses simulated names.
 
 ## Build and review
 

@@ -51,6 +51,27 @@ int main(int argc,char **argv){
         assert(switch_check(&reader,read8,0x856014,usb_host_read_sectors_one,75000,ram,&details)==WRONG_MODEL);
         fail_marker=0;
 #endif
+        if(i==1){
+            struct probe disk={0};
+            folder_test=1;
+            assert(!switch_probe(&disk,ram));
+            assert(!fm1_catalog(&disk));
+            struct catalog *list=&disk.catalog;
+            assert(list->count==3 && !list->more);
+            assert(list->files[0].status==INVALID_PACKAGE);
+            assert(list->files[1].status==WRONG_MODEL);
+            assert(!list->files[2].status && !strcmp(list->files[2].identity,"FM-1_015"));
+            assert(!strcmp(list->files[2].name,"SAMPLE03.FWS"));
+            drop=read_count-1;
+            assert(run()==IO_FAIL);drop=0;
+            assert(!run());
+            folder_test=2;assert(!fm1_catalog(&disk));
+            assert(list->count==MAX_FILES && list->more);
+            folder_test=3;assert(fm1_catalog(&disk)==BAD_CHAIN && !list->count);
+            folder_test=4;assert(fm1_catalog(&disk)==NOT_FOUND && !list->count);
+            folder_test=0;
+            puts("PASS mixed folder, disconnect, retry, cap, cycle and empty directory");
+        }
         if(i==2){board=3;assert(!run());board=2;}
         board=3-i;assert(run()==WRONG_MODEL);board=i;
         pkg[50000]^=1;assert(run()==INVALID_PACKAGE);pkg[50000]^=1;

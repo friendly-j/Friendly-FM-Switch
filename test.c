@@ -9,7 +9,7 @@
 static struct {int state;} uhost;
 static uint8_t usb_hub_mounted,usb_hub_msc_count,ep0buf[64];
 static uint8_t pkg[2097152];
-static unsigned pkgsize,expected_dir;
+static unsigned pkgsize,expected_dir,folder_test;
 static unsigned clock_ms,dev,scenario,read_count,drop;
 static uint8_t pattern[PROBE_SIZE],ram[PROBE_SIZE];
 static unsigned boot_ms(void){return clock_ms;}
@@ -43,6 +43,8 @@ static int usb_host_read_sectors(uint32_t l,uint8_t*b,uint32_t n){
             unsigned c=(l-base-32)*128+i;
             uint32_t v=0xfffffff;
             if(c>=200 && c<200+(pkgsize+511)/512-1)v=c+1;
+            if(folder_test && c>=3000 && c<3007)v=c+1;
+            if(c==5 && folder_test)v=folder_test==3?5:7;
             if(c==2)v=scenario==11?2:4;
             if(c>=10&&c<136)v=c+2;
             if(c==12 && scenario==10)v=0xfffffff;
@@ -61,6 +63,30 @@ static int usb_host_read_sectors(uint32_t l,uint8_t*b,uint32_t n){
             memcpy(b+64,"SMK37      ",11);b[75]=16;b[90]=6;
         }
         memcpy(b,"PROBE   BIN",11);b[11]=32;b[26]=10;put(b+28,scenario==9?32769:32768);return 0;
+    }
+    if(folder_test && c==5){
+        memset(b,229,512);
+        memcpy(b,"HIDDEN  FWS",11);b[11]=2;
+        memcpy(b+32,"SYSTEM  FWS",11);b[43]=4;
+        memcpy(b+64,"FOLDER  FWS",11);b[75]=16;
+        memcpy(b+96,"OTHER   TXT",11);b[107]=32;
+        return 0;
+    }
+    if(folder_test && c==7){
+        unsigned n=folder_test==2?9:folder_test==4?0:3;
+        for(unsigned i=0;i<n;i++){
+            uint8_t *e=b+i*32;
+            memcpy(e,"SAMPLE01FWS",11);e[7]+=(uint8_t)i;e[11]=32;
+            put(e+26,i==0?3000:i==1?3004:200);
+            put(e+28,pkgsize);
+        }
+        return 0;
+    }
+    if(folder_test && c>=3000 && c<3008){
+        memcpy(b,pkg+512*(c%4),512);
+        if(c==3000)b[0]^=1;
+        else if(c==3004)b[47]='X'+1;
+        return 0;
     }
     if(c==5||c==6){
         assert(c==expected_dir);
