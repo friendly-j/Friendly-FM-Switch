@@ -14,7 +14,8 @@ static unsigned clock_ms,dev,scenario,read_count,drop;
 static uint8_t pattern[PROBE_SIZE],ram[PROBE_SIZE];
 static unsigned boot_ms(void){return clock_ms;}
 static void fm1_wdt_feed(void){}
-static void fm1_usb_off(void){}
+static unsigned off_calls;
+static void fm1_usb_off(void){off_calls++;}
 static void fm1_delay_ms(unsigned n){clock_ms+=n;}
 static void usb_host_init(void *x){
     (void)x;dev=0;uhost.state=0;read_count=0;

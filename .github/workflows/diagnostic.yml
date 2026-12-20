@@ -11,8 +11,17 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
+      - name: Fetch pinned MODD drivers for FM-1 compile checks
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: DimmKirr/modd
+          ref: 33cf22366b64c856fd980e3b3e711d246e40e312
+          path: external/modd
+          persist-credentials: false
       - name: Verify both board profiles using synthetic files
         run: python3 selftest.py
+      - name: Check MODD mass storage commands with simulated transfers
+        run: python3 selftest.py external/modd
       - name: Verify compiler and cross-compile both libraries
         run: |
           set -euo pipefail
@@ -22,6 +31,7 @@ jobs:
           mkdir "$RUNNER_TEMP/tools"
           tar -xJf "$RUNNER_TEMP/$pkg" -C "$RUNNER_TEMP/tools" --strip-components=1
           TOOLCHAIN="$RUNNER_TEMP/tools" bash ./build.sh
+          TOOLCHAIN="$RUNNER_TEMP/tools" bash check-host.sh external/modd
       - name: Save non-flashable libraries
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:

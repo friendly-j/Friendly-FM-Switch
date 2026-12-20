@@ -17,7 +17,9 @@ static void show(unsigned row,const char *s){(void)row;if(verbose)printf("%s  ",
 static int usb_host_read_sectors_one(uint32_t l,uint8_t*b){return usb_host_read_sectors(l,b,1);}
 #endif
 static int run(void){
-    expected_dir=(board==1?5:6);struct probe p={0};int r=diagnose(&p,ram,0x856014,read8,show);
+    expected_dir=(board==1?5:6);struct probe p={0};unsigned before=off_calls;
+    int r=diagnose(board==1?FM1:SMK37,&p,ram,0x856014,read8,show);
+    assert(off_calls-before==(fail_marker?0u:2u));
     if(verbose)puts("");
     return r;
 }
@@ -26,6 +28,15 @@ int main(int argc,char **argv){
     assert(detect_model(0,read8)==UNKNOWN);
     assert(detect_model(0xb36014,read8)==FM1);
     fail_marker=1;assert(run()==WRONG_MODEL);fail_marker=0;
+    struct probe guard={0};
+    for(board=1;board<=2;board++){
+        unsigned before=off_calls;
+        assert(diagnose(board==1?SMK37:FM1,&guard,ram,0x856014,read8,show)==WRONG_MODEL);
+        assert(off_calls==before);
+    }
+    board=1;scenario=2;assert(run()==TIMEOUT);
+    scenario=3;assert(run()==HUB_ERROR);scenario=0;
+    puts("PASS: wrong board leaves USB untouched, timeout and hub error detach");
     for(int i=1;i<=2;i++){
         FILE *f=fopen(argv[i],"rb");assert(f);pkgsize=fread(pkg,1,sizeof pkg,f);assert(feof(f));fclose(f);
         board=i;verbose=1;assert(!run());verbose=0;

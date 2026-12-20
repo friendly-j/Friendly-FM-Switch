@@ -13,3 +13,11 @@ Locally, use Linux x86-64 and the verified compiler release specified in .github
 The Linux host tests cover the two board guards, wrong-board rejection, mock hub, interrupted reads and synthetic packages. The shared C code and target guards compile with pi32v2 LLVM 23.1.6-2 for R3. Each archive has 2,748 bytes of object text before final linking. That excludes platform code, runtime, buffers and stack. Bootloader fit is unknown.
 
 target.h expects an already selected USB volume, a sector callback, hardware metadata and 32 KiB scratch RAM. Provide memset at link time. The separate MODD integration example is a draft. USB controller startup, hub enumeration on real hardware, board display, linker placement, recovery and installation remain unverified. The SMK family heuristics cannot distinguish all variants. No writes are authorised by a model match.
+
+## FM-1 USB host integration preview
+
+The manual build now checks a separate FM-1 host object using [MODD](https://github.com/DimmKirr/modd/tree/33cf22366b64c856fd980e3b3e711d246e40e312) at the linked revision. The object is excluded from both library archives. The adapter includes GPL-3.0-only code when compiled. No upstream driver sources are copied into this repository.
+
+Run `python3 selftest.py /path/to/modd` for the simulated mass storage command tests. Run `bash check-host.sh /path/to/modd` for a freestanding 32-bit Clang intermediate-code check. Set TOOLCHAIN as above for the actual pi32v2 object build. The symbol check detects named write helpers left in optimised code. It cannot rule out inlined writes or verify electrical behaviour.
+
+The platform must supply trusted FM-1 identification, marker reads, a running clock, watchdog setup, display callbacks and exclusive USB access. The adapter checks the profile before USB startup and turns off the controller after success or failure. It is single-use per boot until repeat initialisation is verified. The SMK-37 Pro needs separate platform validation. No boot entry, linked image or installer is provided.
