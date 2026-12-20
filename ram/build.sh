@@ -13,6 +13,9 @@ cc=("$TOOLCHAIN/bin/clang" -target pi32v2 -mcpu=r3 -std=c11 -Oz -ffreestanding -
 "${cc[@]}" -c "$root/ram/session.c" -o build/bridge/fm.o
 "${cc[@]}" -DSMK_PREVIEW -c "$root/ram/session.c" -o build/bridge/smk.o
 cp "$root"/build/FM1/{host,probe,library}.o build/bridge/
+# Adapt only the generated linker script in the disposable build.
+make -f Makefile -f "$root/ram/extra.mk" build/any/friendlyfm/app.ld
+python3 "$root/ram/layout.py" build/any/friendlyfm/app.ld
 make -f Makefile -f "$root/ram/extra.mk" build/any/friendlyfm.elf build/any/friendlysmk.elf
 for model in fm1 smk37; do
   app=build/any/friendlyfm; board=1

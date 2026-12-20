@@ -22,7 +22,30 @@ def validate(data,board,symbols):
             <symbols['__main_stack_top']<=symbols['__ram_end']<=0x1c7f000,"RAM overlap")
     require(symbols['__main_stack_top']-symbols['__main_stack_bottom']>=16384,"stack size")
     require(('friendly_fm1_usb' in symbols)==(board==1),"unexpected host linkage")
+    if board==1:
+        buf=symbols.get('usb_enum_buf',0)
+        require(buf%4==0 and symbols['__bss_start']<=buf and buf+256<=symbols['__bss_end'],
+                "USB enumeration buffer outside aligned, cleared RAM")
+    else:
+        require('usb_enum_buf' not in symbols,"unexpected USB buffer")
     return symbols['__ram_end']-base
+
+def check_map(lines,symbols):
+    # LLD prints output sections at column five and input sections under them.
+    sections=[]
+    out_column=lines[0].index("Out")
+    for line in lines:
+        fields=line.split()
+        if len(fields)!=5 or not line.startswith('.',out_column):
+            continue
+        addr,size=int(fields[0],16),int(fields[2],16)
+        if not addr or not size:
+            continue
+        if fields[4] not in ('.text','.bss','.stacks') or not (0x1c30000<=addr<addr+size<=symbols['__ram_end']):
+            raise ValueError("unaccounted output section: "+line)
+        sections.append(fields[4])
+    if sections!=['.text','.bss','.stacks']:
+        raise ValueError('unexpected linker map format or section order')
 
 if __name__=="__main__":
     nm,elf,image,board=sys.argv[1:]
@@ -33,4 +56,5 @@ if __name__=="__main__":
             symbols[parts[2]]=int(parts[0],16)
     data=Path(image).read_bytes()
     ram=validate(data,int(board),symbols)
+    check_map(Path(elf).with_suffix('.map').read_text().splitlines(),symbols)
     print(f'{image}: {len(data)} bytes, {ram} bytes with BSS and stacks, {0x4f000-ram} bytes spare')

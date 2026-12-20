@@ -1,4 +1,5 @@
-from verify import validate
+from verify import validate,check_map
+from layout import place_pool
 import sys
 from pathlib import Path
 sys.path.insert(0,str(Path(sys.argv[1]).resolve()/'tools'))
@@ -13,6 +14,7 @@ for model,tag in [('fm1',1),('smk37',2)]:
     symbols=addresses.copy()
     if tag==1:
         symbols['friendly_fm1_usb']=start+32
+        symbols['usb_enum_buf']=start+128
     data=wrap_app(raw,model)
     assert validate(data,tag,symbols)==17920
     for image,board,change in [(data,3-tag,{}),(data[:-1],tag,{}),
@@ -24,3 +26,24 @@ for model,tag in [('fm1',1),('smk37',2)]:
             continue
         raise AssertionError("invalid image accepted")
 print("PASS: both APP1 tags, 12 invalid image/layout cases")
+
+def reject(f,*args):
+    try:
+        f(*args)
+    except ValueError:
+        return
+    raise AssertionError('invalid RAM placement accepted')
+
+fm=wrap_app(raw,'fm1')
+for offset in (129,260,17920):
+    reject(validate,fm,1,dict(addresses,friendly_fm1_usb=start+32,usb_enum_buf=start+offset))
+lines=['VMA     LMA     Size A Out','1c30000 1c30000   80 4 .text','1c30008 1c30008   10 1         .Lconstant',
+       '1c30080 1c30080  180 4 .bss','1c30200 1c30200 4400 1 .stacks']
+check_map(lines,addresses)
+reject(check_map,lines+['1c34600 1c34600  100 4 .pool'],addresses)
+source='__bss_start = .; *(.bss) __bss_end = .;'
+fixed=place_pool(source)
+assert fixed.index('__bss_start')<fixed.index('*(.pool')<fixed.index('__bss_end')
+assert place_pool(fixed)==fixed
+reject(place_pool,'unrecognised layout')
+print('PASS: aligned USB pool, bounds, orphan detection and script checks')
