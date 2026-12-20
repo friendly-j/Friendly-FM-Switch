@@ -21,7 +21,7 @@ def validate(data,board,symbols,profile="normal"):
             <symbols['__exception_stack_top']<=symbols['__main_stack_bottom']
             <symbols['__main_stack_top']<=symbols['__ram_end']<=0x1c7f000,"RAM overlap")
     require(symbols['__main_stack_top']-symbols['__main_stack_bottom']>=16384,"stack size")
-    require(profile in ("normal","startup"),"unknown profile")
+    require(profile in ("normal","startup","detect"),"unknown profile")
     if profile=="startup":
         require(board==1 and b"FM-1 STARTUP TEST" in data,"wrong startup image")
         for name in symbols:
@@ -29,7 +29,13 @@ def validate(data,board,symbols,profile="normal"):
                     "probe_run", "flash_erase", "flash_program", "flash_write")), "unexpected driver: "+name)
     host=board==1 and profile=="normal"
     require(('friendly_fm1_usb' in symbols)==host,"unexpected host linkage")
-    if host:
+    require(('friendly_capacity' in symbols)==(profile=="detect"),"unexpected capacity linkage")
+    if profile=="detect":
+        require(board==1 and b"CAPACITY ONLY" in data,"wrong detector")
+        for name in symbols:
+            require(not any(x in name for x in ("read_sectors","write_sectors","probe_run","fm1_catalog",
+                    "package_scan","inspect_stream","flash_erase","flash_program","flash_write")), "storage driver: "+name)
+    if host or profile=="detect":
         buf=symbols.get('usb_enum_buf',0)
         require(buf%4==0 and symbols['__bss_start']<=buf and buf+256<=symbols['__bss_end'],
                 "USB enumeration buffer outside aligned, cleared RAM")

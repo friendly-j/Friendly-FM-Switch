@@ -8,3 +8,6 @@ build/any/friendlysmk.elf: build/bridge/smk.o
 friendlystart_CFG := --cfg friendly_start
 $(eval $(call APP_template,friendlystart,any))
 build/any/friendlystart.elf: build/bridge/startup.o
+friendlydetect_CFG := --cfg friendly_detect
+$(eval $(call APP_template,friendlydetect,any))
+build/any/friendlydetect.elf: build/bridge/detect.o build/bridge/capacity.o

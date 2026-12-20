@@ -9,3 +9,5 @@ build/session-test
 build/smk-test
 cc "${flags[@]}" ram/startup_test.c -o build/startup-test
 build/startup-test
+cc "${flags[@]}" ram/detect_test.c -o build/detect-test
+build/detect-test

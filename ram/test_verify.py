@@ -55,3 +55,11 @@ for name in ("friendly_fm1_usb","usb_enum_buf","usb_host_init","msc_read_sectors
              "fm1_catalog","probe_run","flash_erase","flash_write","flash_program"):
     reject(validate,startup,1,dict(addresses,**{name:start+16}),"startup")
 print("PASS startup profile and forbidden driver checks")
+detector=wrap_app(raw[:8]+b'CAPACITY ONLY'+raw[21:],'fm1')
+detect_symbols=dict(addresses,friendly_capacity=start+32,usb_enum_buf=start+128)
+assert validate(detector,1,detect_symbols,"detect")==17920
+for name in ("usb_host_read_sectors","msc_write_sectors","probe_run","fm1_catalog","package_scan","flash_erase"):
+    reject(validate,detector,1,dict(detect_symbols,**{name:start+16}),"detect")
+reject(validate,detector,1,addresses,"detect")
+reject(validate,detector,1,detect_symbols,"startup")
+print("PASS capacity-only profile")

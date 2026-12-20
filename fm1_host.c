@@ -28,6 +28,9 @@ static uint32_t (*boot_ms)(void);
 #include "src/usb/host/usb_host_enum.c"
 #include "src/usb/host/usb_hub.c"
 #include "src/usb/msc/usb_msc.c"
+#ifdef CAPACITY_ONLY
+#include "ram/capacity.inc"
+#else
 #include "modd_probe.inc"
 #include "diagnostic.inc"
 int friendly_fm1_usb(struct probe *p,uint8_t *ram,uint32_t id,marker_read read8,screen_fn line,uint32_t (*now)(void)){
@@ -37,3 +40,4 @@ int friendly_fm1_usb(struct probe *p,uint8_t *ram,uint32_t id,marker_read read8,
     boot_ms=0;
     return result;
 }
+#endif

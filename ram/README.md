@@ -11,6 +11,16 @@ Private engineering builds for review only. Do not install, flash, rename to MEN
   lights during waits. OCT and PLAY have no storage or launch functions.
   REC exits, as does a timeout after about 30 seconds. The kit then resets
   into download mode. Hardware behaviour still requires verification.
+- friendlydetect.app is a separate FM-1 detection trial. It asks for USB
+  mass-storage capacity and has no filesystem or firmware parser. Only
+  512-byte logical sectors are accepted. The panel must remain active.
+  The app cannot confirm a cable change. Never arm host mode with the Mac
+  connected. On battery, disconnect the Mac, connect the powered splitter
+  and drive, then press and release OCT+ and hold PLAY for one second.
+  REC cancels before the scan. After USB shutdown the result appears for
+  about 30 seconds. Remove the splitter before reset. The app logs sector
+  count, logical block size and host status. Detection does not prove the
+  drive contains the intended files. Hardware trials are pending.
 - friendlyfm.app uses the FM-1 USB reader with the m-apps display and startup. The Mac must be physically disconnected before host mode. A powered splitter has to supply the drive and support data. The app cannot verify the cable change or power source. A release of all four monitored buttons for about 200 ms and a fresh PLAY hold for about one second are required. REC cancels while waiting. A timeout exits without scanning.
 - friendlysmk.app checks the SMK-37 family and displays a message only. It contains no FM-1 host adapter. The calibration signature cannot distinguish all SMK variants. The intended keyboard is the Pro.
 - The 48 MHz check narrows the supported startup path but cannot prove which loader called the app. Review is for M-Flasher run-ram only. The kit stops device USB at ROM startup and returns to download mode by reset when finished. It does not automatically launch the installed synth. USB host teardown precedes browsing. Errors without a file list and the SMK display test stay visible for about ten seconds.

@@ -17,6 +17,8 @@ pub extern "C" fn friendly_tick() -> i32 {
     }
     #[cfg(not(friendly_start))]
     if !platform::hal_delay_us(10_000) { return -1; }
+    #[cfg(friendly_detect)]
+    if !display::friendly_panel_active() {return -2;}
     board::board_keys() as i32
 }
 #[unsafe(no_mangle)]
@@ -49,6 +51,12 @@ pub extern "C" fn panel_bars() {
     display::rect(0, 0, 80, 48, 0xf800);
     display::rect(80, 0, 80, 48, 0x07e0);
     display::rect(160, 0, 80, 48, 0x001f);
+}
+#[cfg(friendly_detect)]
+#[unsafe(no_mangle)]
+pub extern "C" fn detect_report(result:i32, detail:i32, sectors:u32, bytes:u32) {
+    kit::log!("USB detect result ", result, " host error ", detail,
+              " sectors ", sectors, " bytes per sector ", bytes);
 }
 fn main(mhz:u32) -> i32 {
     // The kit's ROM route sets 48 MHz. Reject the 60 MHz menu path.
