@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Dedicated target. Reuse the read-only FAT parser without exporting its internals.
 #include "../probe.c"
+#include "trial_pattern.h"
 static int unique_entry(struct probe *p,unsigned dir,const char *name,unsigned attr,
                         unsigned length,unsigned *found){
     *found=0;
@@ -30,7 +31,7 @@ int trial_target(struct probe *p,uint32_t *lba){
     unsigned span=dword(b+36),dir,file,probe;
     TRY(unique_entry(p,2,"MBOOT      ",16,0,&dir));
     TRY(unique_entry(p,dir,"PROBE   BIN",0,PROBE_SIZE,&probe));
-    TRY(unique_entry(p,dir,"WRITE19 BIN",0,512,&file));
+    TRY(unique_entry(p,dir,"WRITE20 BIN",0,TRIAL_BYTES,&file));
     unsigned ids[]={2,dir,probe,file};
     for(unsigned i=0;i<4;i++){
         unsigned c=ids[i];
@@ -42,8 +43,11 @@ int trial_target(struct probe *p,uint32_t *lba){
     }
     unsigned a=p->data+(file-2)*64;
     if(a<p->data || a>=p->capacity)return BAD_CHAIN;
-    TRY(get(p,a));
-    for(unsigned i=0;i<512;i++)if(p->sector[i]!=(uint8_t)(19+73*i))return BAD_DATA;
+    if(TRIAL_BLOCKS>p->spc || TRIAL_BLOCKS>p->capacity-a)return BAD_CHAIN;
+    for(unsigned j=0;j<TRIAL_BLOCKS;j++){
+        TRY(get(p,a+j));
+        for(unsigned i=0;i<512;i++)if(p->sector[i]!=trial_seed(j,i))return BAD_DATA;
+    }
     *lba=a;
     return 0;
 }

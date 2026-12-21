@@ -17,13 +17,15 @@ typedef struct __attribute__((packed)) {
 } usb_csw_t;
 static struct {unsigned state,sector_size,max_packet,lun,capacity;} uhost={3,512,64,0,CAP};
 static unsigned msc_tag,ticks,commands,writes,syncs,mode,lba,op,stop,visits;
-static uint8_t pattern[32768],file[512];
+static uint8_t pattern[32768],file[4096];
+static char rows[15][21];
+static unsigned first_write,senses;
 static void msc_select(void){}
 static uint32_t boot_ms(void){return ticks*10;}
 static void fm1_wdt_feed(void){}
 static int usb_host_connected(void){return mode!=12 || ticks<45;}
 void friendly_line(unsigned row,uint16_t color,const char *s,unsigned n){
-    assert(row<15 && color && n==strlen(s) && n<=20);
+    assert(row<15 && color && n==strlen(s) && n<=20);memcpy(rows[row],s,n+1);
 }
 int friendly_tick(void){
     ticks++;
@@ -37,21 +39,28 @@ int friendly_tick(void){
 static void put(uint8_t *p,unsigned x){for(int i=0;i<4;i++)p[i]=(uint8_t)(x>>(8*i));}
 static int out(const uint8_t *b,unsigned n){
     if(n==512){
-        assert(op==42 && lba==TARGET && ++writes==1 && ticks>=231 && visits==2);
-        for(unsigned i=0;i<512;i++)assert(b[i]==(uint8_t)~(19+73*i));
-        memcpy(file,b,512);return mode==15?511:512;
+        assert(op==42 && lba==TARGET+writes && writes<8 && ticks>=231 && visits==16 && syncs==1);
+        for(unsigned i=0;i<512;i++)assert(b[i]==(uint8_t)~(20+73*i+31*writes));
+        memcpy(file+512*writes,b,512);writes++;return mode==15?511:512;
     }
     assert(n==31);
     usb_cbw_t c;memcpy(&c,b,n);
-    assert(c.dCBWSignature==CBW_SIGNATURE && c.dCBWTag==msc_tag && c.bCBWCBLength==10);
+    assert(c.dCBWSignature==CBW_SIGNATURE && c.dCBWTag==msc_tag && c.bCBWCBLength==(c.CBWCB[0]==3?6:10));
     const uint8_t *d=c.CBWCB;
     op=d[0];lba=0;
     for(int i=2;i<6;i++)lba=(lba<<8)|d[i];
-    assert(c.bmCBWFlags==(op==40?128:0));
-    if(op==53){assert(!lba && !c.dCBWDataTransferLength && writes==1 && ++syncs==1);}
+    assert(c.bmCBWFlags==((op==40 || op==3)?128:0));
+    if(op==53){
+        assert(!lba && !c.dCBWDataTransferLength && writes==8*syncs && syncs<2);syncs++;
+    }else if(op==3){
+        assert(d[4]==18 && c.dCBWDataTransferLength==18 && !senses);senses++;
+    }
     else{
         assert((op==40 || op==42) && c.dCBWDataTransferLength==512 && d[8]==1 && !d[7]);
-        if(op==42)assert(lba==TARGET && ticks>=231 && visits==2);
+        if(op==42){
+            assert(lba==TARGET+writes && ticks>=231 && visits==16 && syncs==1);
+            if(!writes)first_write=commands+1;
+        }
     }
     return ++commands==stop?-1:31;
 }
@@ -60,9 +69,24 @@ static int in(uint8_t *b,unsigned n){
         usb_csw_t cs={CSW_SIGNATURE,msc_tag,0,0};
         if(mode==13)cs.dCSWDataResidue=1;
         if(mode==14)cs.dCSWTag++;
-        if(mode==16 && op==53)cs.bCSWStatus=1;
+        if(op==53){
+            if((mode==16 && syncs==2) || mode==22 || mode==23 || mode==24)cs.bCSWStatus=1;
+            if(mode==25)return -3;
+            if(mode==26)return -1;
+            if(mode==27)cs.bCSWStatus=2;
+            if(mode==28)cs.dCSWDataResidue=1;
+            if(mode==29)cs.dCSWTag++;
+            if(mode==30)return 12;
+        }
+        if(op==3 && mode==23)cs.dCSWDataResidue=10;
         if(mode==18 && op==42)cs.dCSWDataResidue=1;
         memcpy(b,&cs,n);return 13;
+    }
+    if(op==3){
+        assert(n==18);memset(b,0,n);
+        if(mode==23){b[0]=0x72;b[1]=5;b[2]=0x24;return 8;}
+        b[0]=0x70;b[2]=5;b[7]=10;b[12]=0x20;
+        return mode==24?6:18;
     }
     assert(n==512 && op==40);
     memset(b,0,512);
@@ -76,16 +100,16 @@ static int in(uint8_t *b,unsigned n){
     }else if(lba==DATA+64){
         memcpy(b,"PROBE   BIN",11);b[11]=32;put(b+26,4);put(b+28,32768);
         if(mode!=6){
-            memcpy(b+32,"WRITE19 BIN",11);b[43]=mode==7?33:32;
-            put(b+58,mode==8?4:5);put(b+60,mode==9?513:512);
+            memcpy(b+32,"WRITE20 BIN",11);b[43]=mode==7?33:32;
+            put(b+58,mode==8?4:5);put(b+60,mode==9?4095:4096);
             if(mode==20)memcpy(b+64,b+32,32);
         }
     }else if(lba==FAT || lba==FAT+16384){
         for(unsigned i=2;i<=5;i++)put(b+4*i,0xfffffff);
         if(mode==10 && lba!=FAT)put(b+20,6);
-    }else if(lba==TARGET){
-        visits++;memcpy(b,file,512);
-        if(mode==11 || (mode==19 && visits==2) || (mode==17 && writes))b[511]^=1;
+    }else if(lba>=TARGET && lba<TARGET+8){
+        visits++;memcpy(b,file+512*(lba-TARGET),512);
+        if(mode==11 || (mode==19 && visits==16) || (mode==17 && writes && lba==TARGET+7))b[511]^=1;
         if(mode==21)return 511;
     }else{
         assert(lba>=DATA+128 && lba<TARGET);
@@ -97,7 +121,8 @@ static int in(uint8_t *b,unsigned n){
 #define MSC_BULK_IN(ep,b,n) in(b,n)
 #include "trial.inc"
 static int run(void){
-    for(unsigned i=0;i<512;i++)file[i]=(uint8_t)(19+73*i);
+    for(unsigned i=0;i<4096;i++)file[i]=(uint8_t)(20+73*i+31*(i/512));
+    memset(rows,0,sizeof rows);senses=0;
     ticks=commands=writes=syncs=visits=0;
     int r=friendly_usb_trial(CAP);
     trial_result(r);
@@ -106,18 +131,26 @@ static int run(void){
 int main(void){
     FILE *f=fopen("drive/MBOOT/PROBE.BIN","rb");assert(f);
     assert(fread(pattern,1,sizeof pattern,f)==sizeof pattern);fclose(f);
-    assert(!run() && writes==1 && syncs==1 && visits==3);
-    unsigned total=commands;
-    for(mode=1;mode<=21;mode++){
+    assert(!run() && writes==8 && syncs==2 && visits==24);
+    unsigned total=commands,start=first_write;
+    assert(!strcmp(rows[7],"4096 BYTES VERIFIED"));
+    for(mode=1;mode<=30;mode++){
         int r=run();
-        assert(r && writes==(mode>=15 && mode<=18));
-        if(mode==16)assert(r==SYNC_FAILED);
+        assert(r && writes==((mode==16 || mode==17)?8:(mode==15 || mode==18)?1:0));
+        if(mode>=22)assert(r==SYNC_PRECHECK && !strcmp(rows[7],"NO WRITE SENT") && !ticks);
+        if(mode==22 || mode==16)assert(!strcmp(rows[9],"SENSE 05 20 00"));
+        if(mode==23)assert(!strcmp(rows[9],"SENSE 05 24 00"));
+        if(mode==24)assert(!strcmp(rows[9],"NO SENSE DETAILS"));
+        if(mode==25)assert(!strcmp(rows[8],"TIMEOUT"));
+        if(mode==26)assert(!strcmp(rows[8],"STALL"));
+        if(mode>=25)assert(!senses);
+        if(mode==16)assert(r==SYNC_FAILED && !strcmp(rows[7],"CHECK FILE ON MAC"));
         if(mode==17)assert(r==VERIFY_FAILED);
         if(mode==19)assert(r==TARGET_CHANGED);
     }
     mode=0;
     for(stop=1;stop<=total;stop++){
-        assert(run() && commands==stop && writes==(stop>total-2));
+        assert(run() && commands==stop && writes==(stop<=start?0:stop-start<8?stop-start:8));
     }
-    printf("PASS single USB block, 21 faults and cancellation cases, %u command interruptions, no retries\n",total);
+    printf("PASS 8 USB blocks, sync diagnostics, 30 faults and cancellation cases, %u command interruptions, no retries\n",total);
 }

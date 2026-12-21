@@ -3,7 +3,7 @@ from pathlib import Path
 import os
 import sys
 
-SEED=bytes((19+73*i)&255 for i in range(512))
+SEED=bytes((20+73*i+31*(i//512))&255 for i in range(4096))
 RESULT=bytes(x^255 for x in SEED)
 
 def trial(root, action):
@@ -15,20 +15,20 @@ def trial(root, action):
     original=Path(__file__).resolve().parents[1]/'drive/MBOOT/PROBE.BIN'
     if folder.is_symlink() or probe.is_symlink() or probe.stat().st_size!=32768 or probe.read_bytes()!=original.read_bytes():
         raise ValueError('Wrong or missing PROBE.BIN')
-    target=folder/'WRITE19.BIN'
+    target=folder/'WRITE20.BIN'
     if action=='prepare':
         with target.open('xb') as f:
             f.write(SEED)
             f.flush()
             os.fsync(f.fileno())
-    if target.is_symlink() or target.stat().st_size!=512:
-        raise ValueError('Expected a 512-byte file')
+    if target.is_symlink() or target.stat().st_size!=4096:
+        raise ValueError('Expected a 4096-byte file')
     data=target.read_bytes()
     if action=='verify' and data==SEED:
         raise ValueError('File still has the original pattern')
     if data!=(SEED if action=='prepare' else RESULT):
         raise ValueError('Unexpected contents')
-    print(action, target, '512 bytes checked')
+    print(action, target, '4096 bytes checked')
 
 if __name__=='__main__':
     if len(sys.argv)!=3 or sys.argv[1] not in ('prepare','verify'):

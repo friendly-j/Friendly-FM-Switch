@@ -29,7 +29,7 @@ int friendly_session(uint32_t id){
     if(id!=0x856014 && id!=0xb36014)return 33;
 #ifdef USB_TRIAL
     LINE(0,"FM-1 USB WRITE TEST");
-    LINE(2,"WRITE19.BIN ONLY");
+    LINE(2,"WRITE20.BIN ONLY");
 #elif defined(FAT_TRIAL)
     LINE(0,"FM-1 FAT32 TEST");
     LINE(2,"READ ONLY PROBE.BIN");

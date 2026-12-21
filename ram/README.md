@@ -135,15 +135,21 @@ absence of cross-linked files on corrupt media. No internal flash writer
 is intended. The browser and friendlyfat.app remain read-only.
 
 With the drive mounted on macOS, python3 ram/trial_file.py prepare /Volumes/NAME
-creates MBOOT/WRITE19.BIN exclusively. Eject normally. The RAM trial requires
+creates MBOOT/WRITE20.BIN exclusively. Eject normally. The RAM trial requires
 the existing PROBE.BIN, 512-byte sectors, 32 KiB clusters, mirrored FATs,
 root cluster 2 and single-cluster root and MBOOT directories. Incompatible
 layouts should be inspected offline. Do not reformat to clear an error.
 
 On battery, disconnect the Mac first, attach the powered drive, tap OCT+
-and hold PLAY for one second. This only begins inspection. At WRITE 512 BYTES?
+and hold PLAY for one second. This starts inspection and a cache sync before any write. A failed precheck
+ends the run without writing. Record the status and any SENSE line (hex
+key, ASC and ASCQ). No sense request follows a USB transport error.
+At WRITE 4096 BYTES?
 REC cancels, or release all keys and hold OCT- for two seconds to authorise
-one block in the disposable file. Leave power connected until USB HOST OFF.
+eight consecutive 512-byte blocks in the disposable file. The prompt
+expires after approximately 60 seconds. The trial requests another sync
+before reading all eight blocks. A failed final sync leaves persistence
+unconfirmed even when the first sync succeeded. Leave power connected until USB HOST OFF.
 After a write or sync failure the outcome is uncertain. Do not retry.
 Remount on the Mac and run python3 ram/trial_file.py verify /Volumes/NAME
 to check persistence. No automatic retries or changes to directory entries.
