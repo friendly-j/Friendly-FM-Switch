@@ -15,8 +15,15 @@ for model,tag in [('fm1',1),('smk37',2)]:
     if tag==1:
         symbols['friendly_fm1_usb']=start+32
         symbols['usb_enum_buf']=start+128
-    data=wrap_app(raw,model)
-    assert validate(data,tag,symbols)==17920
+        symbols.update(fm1_catalog=start+32,probe_run=start+36,inspect_stream=start+40,scratch=start+512)
+        for k in ('__bss_end','__exception_stack_bottom','__exception_stack_top','__main_stack_bottom','__main_stack_top','__ram_end'):
+            symbols[k]+=32768
+    browser=(raw[:8]+b'FM-1 FILE BROWSER\0THEN PRESS OCT+').ljust(128,b'\0')
+    data=wrap_app(browser if tag==1 else raw,model)
+    if tag==1:
+        browser_symbols=symbols.copy()
+        browser_data=data
+    assert validate(data,tag,symbols)==17920+(32768 if tag==1 else 0)
     for image,board,change in [(data,3-tag,{}),(data[:-1],tag,{}),
         (b'x'+data[1:],tag,{}),(data,tag,dict(__ram_end=0x1c7f001)),
         (data,tag,dict(__bss_end=start+513)),(data,tag,dict(app_entry=start+4))]:
@@ -36,7 +43,11 @@ def reject(f,*args):
 
 fm=wrap_app(raw,'fm1')
 for offset in (129,260,17920):
-    reject(validate,fm,1,dict(addresses,friendly_fm1_usb=start+32,usb_enum_buf=start+offset))
+    reject(validate,browser_data,1,dict(browser_symbols,usb_enum_buf=start+offset))
+for key in ('flash_write','msc_write_sectors','fl_erase','boot_disk_main'):
+    reject(validate,browser_data,1,dict(browser_symbols,**{key:start+20}))
+reject(validate,browser_data,1,dict(browser_symbols,scratch=start+128))
+reject(validate,fm,1,browser_symbols)
 lines=['VMA     LMA     Size A Out','1c30000 1c30000   80 4 .text','1c30008 1c30008   10 1         .Lconstant',
        '1c30080 1c30080  180 4 .bss','1c30200 1c30200 4400 1 .stacks']
 check_map(lines,addresses)

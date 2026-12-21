@@ -2,12 +2,16 @@
 // Include after MODD's USB host, hub and MSC definitions in a diagnostic
 // translation unit with CONFIG_UDISK. No application updater call is needed.
 #include "probe.h"
+// Overall scan budget, including package reads. Check between transfers.
+static uint32_t scan_start;
 static int switch_read(uint32_t lba,uint8_t *out){
     fm1_wdt_feed();
+    if((uint32_t)(boot_ms()-scan_start)>=60000u || !usb_host_connected())return -1;
     return usb_host_read_sectors(lba,out,1);
 }
 static int switch_probe(struct probe *p,uint8_t *ram){
     uint32_t started=boot_ms();
+    scan_start=started;
     fm1_usb_off();fm1_delay_ms(50);usb_host_init(ep0buf);
     while((uint32_t)(boot_ms()-started)<15000u){
         fm1_wdt_feed();

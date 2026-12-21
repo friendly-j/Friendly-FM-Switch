@@ -37,6 +37,9 @@ with tempfile.TemporaryDirectory() as tmp:
         subprocess.run(['cc','-std=c11','-Wall','-Wextra','-Werror','-DSWITCH_LIBRARY',
                         'panel_test.c','probe.c','library.c','-o',exe],cwd=root,check=True)
         subprocess.run([exe,files[0]],cwd=root,check=True)
+        subprocess.run(['cc','-std=c11','-Wall','-Wextra','-Werror','-I.','-DSWITCH_LIBRARY',
+                        'ram/browser_test.c','probe.c','library.c','-o',exe],cwd=root,check=True)
+        subprocess.run([exe,files[0]],cwd=root,check=True)
         for board in ('FM1','SMK37'):
             print('Checking',board,flush=True)
             subprocess.run(['cc','-DTARGET_BOARD='+board,'target.c' ,'-std=c11','-Wall','-Wextra','-Werror','-DSWITCH_LIBRARY','probe.c','library.c','dualtest.c','-o',exe],cwd=root,check=True)

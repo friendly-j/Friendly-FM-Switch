@@ -97,6 +97,10 @@ static int scan(uint32_t id){
     uint32_t con=FM1_T4_CON,cnt=FM1_T4_CNT,prd=FM1_T4_PRD;
     fm1_time_init();
     start=fm1_ticks();
+    if(friendly_tick()<0 || start==fm1_ticks()){
+        if(!(con&1u)){FM1_T4_CON=0;FM1_T4_PRD=prd;FM1_T4_CNT=cnt;FM1_T4_CON=con;}
+        return TIMER_FAILED;
+    }
 #endif
     int r=friendly_fm1_usb(&volume,scratch,id,friendly_marker,status,elapsed);
 #ifndef HOST_TEST
@@ -117,25 +121,33 @@ int friendly_session(uint32_t id){
     say(7,AMBER,"USB HOST OFF");
     return hold_result(0);
 #else
+    if(id!=0x856014 && id!=0xb36014)return 33;
+    say(1,WHITE,"FM-1 FILE BROWSER");
     say(3,WHITE,"FM-1 ON BATTERY");
     say(5,WHITE,"DISCONNECT MAC");
     say(6,WHITE,"FIT POWERED USB");
-    say(8,GREEN,"HOLD PLAY 1 SEC");
+    say(8,GREEN,"THEN PRESS OCT+");
     say(9,AMBER,"REC TO CANCEL");
     say(11,WHITE,"60 SEC TIMEOUT");
-    unsigned released=0,held=0;
+    unsigned armed=0,released=0,held=0;
     for(unsigned t=0;t<6000;t++){
         int k=friendly_tick();
         if(k<0)return TIMER_FAILED;
         if(k&8)return CANCELLED;
         if(released<20){released=k?0:released+1;continue;}
-        if(k!=4){held=0;if(k)released=0;continue;}
+        if(!armed && k==2){
+            armed=1;released=0;
+            say(7,WHITE,"MAC UNPLUGGED?");
+            say(8,GREEN,"HOLD PLAY 1 SEC");
+            continue;
+        }
+        if(!armed || k!=4){held=0;if(k)released=0;continue;}
         if(++held<100)continue;
         for(unsigned i=3;i<13;i++)say(i,WHITE,"");
         int result=scan(id);
         if(volume.catalog.count)return browse(result);
         say(11,result?AMBER:GREEN,result==TIMER_FAILED?"TIMER BUSY":result_text(result));
-        say(12,WHITE,"UNPLUG USB");
+        say(12,WHITE,"USB OFF - UNPLUG");
         return hold_result(result);
     }
     return CANCELLED;
