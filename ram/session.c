@@ -26,6 +26,7 @@ static int hold_result(int rc){
     return rc;
 }
 #ifndef SMK_PREVIEW
+#include "usb_status.h"
 static void status(unsigned row,const char *s){say(row+2,WHITE,s);}
 static struct probe volume;
 static uint8_t scratch[PROBE_SIZE] __attribute__((aligned(4)));
@@ -148,6 +149,13 @@ int friendly_session(uint32_t id){
         if(volume.catalog.count)return browse(result);
         say(11,result?AMBER:GREEN,result==TIMER_FAILED?"TIMER BUSY":result_text(result));
         say(12,WHITE,"USB OFF - UNPLUG");
+        if(result==HUB_ERROR || result==TIMEOUT){
+            if(result==HUB_ERROR)show_host_error(volume.host_error,volume.device_class);
+            else usb_text(8,volume.attached?"NO DISK READY":"NO USB SIGNAL");
+            say(13,WHITE,"60 SEC TO EXIT");
+            for(unsigned i=0;i<6000;i++)if(friendly_tick()<0)return TIMER_FAILED;
+            return result;
+        }
         return hold_result(result);
     }
     return CANCELLED;

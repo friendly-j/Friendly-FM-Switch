@@ -78,6 +78,6 @@ int package_file(int (*read_next)(uint8_t *),uint32_t n,enum model m,struct info
     return inspect_stream(file_call,&read_next,n,m,out);
 }
 const char *result_text(int r){
-    static const char *const names[]={"READ OK","NO DRIVE","BAD MEDIA","READ ERROR","NEED FAT32","FILE MISSING","BAD FAT CHAIN","FILE LENGTH","BAD PROBE","HUB ERROR","USB TIMEOUT","MODEL MISMATCH","DAMAGED PACKAGE","PROTECTED AREA","UNSUPPORTED FORMAT"};
+    static const char *const names[]={"READ OK","NO DRIVE","BAD MEDIA","READ ERROR","NEED FAT32","FILE MISSING","BAD FAT CHAIN","FILE LENGTH","BAD PROBE","USB HOST ERROR","USB TIMEOUT","MODEL MISMATCH","DAMAGED PACKAGE","PROTECTED AREA","UNSUPPORTED FORMAT"};
     return (unsigned)r<sizeof names/sizeof *names?names[r]:"UNKNOWN ERROR";
 }

@@ -7,7 +7,7 @@ static int diagnose(enum model expected,struct probe *p,uint8_t *ram,uint32_t je
     if(!m || m!=expected){line(1,"CHECK BOARD");return WRONG_MODEL;}
     line(1,m==FM1?"FM-1":"SMK-37 FAMILY");
     line(3,"SEARCHING USB");
-    int r=switch_probe(p,ram);
+    int r=switch_probe(p,ram,line);
     if(r){fm1_usb_off();line(4,result_text(r));return r;}
     line(4,"32 KIB VERIFIED");
     if(m==FM1){

@@ -54,7 +54,7 @@ int main(int argc,char **argv){
         if(i==1){
             struct probe disk={0};
             folder_test=1;
-            assert(!switch_probe(&disk,ram));
+            assert(!switch_probe(&disk,ram,0));
             assert(!fm1_catalog(&disk));
             struct catalog *list=&disk.catalog;
             assert(list->count==3 && !list->more);

@@ -13,6 +13,10 @@ struct candidate {
 };
 struct catalog { unsigned count, more; struct candidate files[MAX_FILES]; };
 enum probe_stage { MOUNT_VOLUME, FIND_FOLDER, FIND_PATTERN, CHECK_PATTERN };
-struct probe { enum probe_stage stage; struct catalog catalog; sector_reader read; uint32_t capacity, fat, data, clusters, spc, reads, bytes; uint8_t sector[512] __attribute__((aligned(4))); };
+struct probe {
+    unsigned attached;
+    int8_t host_error;
+    uint8_t device_class;
+    enum probe_stage stage; struct catalog catalog; sector_reader read; uint32_t capacity, fat, data, clusters, spc, reads, bytes; uint8_t sector[512] __attribute__((aligned(4))); };
 int probe_run(struct probe *,sector_reader,uint32_t,uint8_t *);
 #endif

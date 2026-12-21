@@ -6,7 +6,7 @@
 #include <string.h>
 #define UHOST_ERROR 5
 #define UHOST_MSC_READY 3
-static struct {int state;} uhost;
+static struct {int state;int8_t last_err;uint8_t dev_class;} uhost;
 static uint8_t usb_hub_mounted,usb_hub_msc_count,ep0buf[64];
 static uint8_t pkg[2097152];
 static unsigned pkgsize,expected_dir,folder_test;
@@ -104,15 +104,15 @@ int main(void){
     int expected[]={0,0,TIMEOUT,HUB_ERROR,BAD_MEDIA,BAD_FAT,BAD_MEDIA,BAD_FAT,NOT_FOUND,BAD_LENGTH,BAD_CHAIN,BAD_CHAIN,BAD_CHAIN,0,BAD_DATA};
     struct probe p={0};
     for(scenario=0;scenario<sizeof expected/sizeof *expected;scenario++){
-        int result=switch_probe(&p,ram);
+        int result=switch_probe(&p,ram,0);
         if(result!=expected[scenario])printf("Scenario %u got %d expected %d\n",scenario,result,expected[scenario]);
         assert(result==expected[scenario]);
         if(!result){assert(dev==(scenario==1?0:1));assert(p.bytes==PROBE_SIZE&&!memcmp(ram,pattern,PROBE_SIZE));}
     }
-    scenario=0;assert(!switch_probe(&p,ram));unsigned total=read_count;
+    scenario=0;assert(!switch_probe(&p,ram,0));unsigned total=read_count;
     for(unsigned i=1;i<=total;i++){
-        drop=i;assert(switch_probe(&p,ram)==IO_FAIL);
-        drop=0;assert(!switch_probe(&p,ram));assert(!memcmp(ram,pattern,PROBE_SIZE));
+        drop=i;assert(switch_probe(&p,ram,0)==IO_FAIL);
+        drop=0;assert(!switch_probe(&p,ram,0));assert(!memcmp(ram,pattern,PROBE_SIZE));
     }
     printf("PASS: 15 scenarios, %u read failures and %u successful fresh retries\n",total,total);return 0;
 }

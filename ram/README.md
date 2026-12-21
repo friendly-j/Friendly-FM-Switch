@@ -38,7 +38,7 @@ Private engineering builds for review only. Do not install, flash, rename to MEN
   drive contains the intended files. Hardware trials are pending.
 - friendlyfm.app uses the FM-1 USB reader with the m-apps display and startup. The Mac must be physically disconnected before host mode. A powered splitter has to supply the drive and support data. The app cannot verify the cable change or power source. Release all keys, tap OCT+, release for at least 200 ms, then hold PLAY for one second. PLAY alone cannot start host mode. A panel fault during arming cancels the attempt. The reader checks for disconnection and a 60-second scan deadline between sector reads. A stalled transfer can exceed this deadline. REC cancels while waiting. A timeout exits without scanning.
 - friendlysmk.app checks the SMK-37 family and displays a message only. It contains no FM-1 host adapter. The calibration signature cannot distinguish all SMK variants. The intended keyboard is the Pro.
-- The 48 MHz check narrows the supported startup path but cannot prove which loader called the app. Review is for M-Flasher run-ram only. The kit stops device USB at ROM startup and returns to download mode by reset when finished. It does not automatically launch the installed synth. USB host teardown precedes browsing. Errors without a file list and the SMK display test stay visible for about ten seconds.
+- The 48 MHz check narrows the supported startup path but cannot prove which loader called the app. Review is for M-Flasher run-ram only. The kit stops device USB at ROM startup and returns to download mode by reset when finished. It does not automatically launch the installed synth. USB host teardown precedes browsing. Other errors without a file list and the SMK display test stay visible for about ten seconds.
 - Neither application loads SLOOP or SKIFF into execution memory. The FM-1 reads a 32 KiB pattern and checks firmware files. No flash writes, sample changes or save migration are part of this test.
 
 ## Reading panel test 2 results
@@ -54,6 +54,11 @@ Return codes are 0 for REC, 34 for initialisation failure, 40 for normal timeout
 failure. Use the matching startup app when decoding the log.
 
 ## FM-1 file browser
+
+The browser shares USB startup with the FAT32 trial. USB HOST ERROR occurs
+before any filesystem reads. After USB OFF - UNPLUG, disconnect the splitter
+and record the signed HOST CODE and stage. A timeout distinguishes NO USB
+SIGNAL from NO DISK READY. Startup errors stay visible for about 60 seconds.
 
 The RAM candidate requires the existing MBOOT/PROBE.BIN pattern. It checks
 up to eight visible files with FAT short names ending in .FWS in MBOOT/FM1,

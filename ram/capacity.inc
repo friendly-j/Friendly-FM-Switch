@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Common USB enumeration. Only FAT_TRIAL enables test-file reads.
 #include "usb_status.h"
+#include "../usb_wait.inc"
 #ifdef FAT_TRIAL
 #include "fat_trial.inc"
 #endif
@@ -9,28 +10,9 @@ int friendly_capacity(uint32_t (*now)(void),uint32_t *blocks){
     uint32_t bytes=0;
     *blocks=0;
     boot_ms=now;
-    unsigned attached=0;
-    uint32_t started=now();
-    fm1_usb_off();
-    fm1_delay_ms(50);
-    usb_host_init(ep0buf);
-    int result=TIMEOUT;
-    while((uint32_t)(now()-started)<15000u){
-        fm1_wdt_feed();
-        if(usb_host_connected()){
-            if(!attached){
-                attached=1;
-                usb_text(4,"SIGNAL DETECTED");
-            }
-            usb_host_poll(now());
-        }
-        if(uhost.state==UHOST_ERROR){result=HUB_ERROR;break;}
-        if(uhost.state==UHOST_MSC_READY){
-            result=usb_host_read_capacity(blocks,&bytes)||!*blocks||bytes!=512?BAD_MEDIA:0;
-            break;
-        }
-        fm1_delay_ms(10);
-    }
+    unsigned attached;
+    int result=wait_for_disk(now(),&attached,usb_text,4);
+    if(!result && (usb_host_read_capacity(blocks,&bytes)||!*blocks||bytes!=512))result=BAD_MEDIA;
 #ifdef FAT_TRIAL
     int mounted_trial=result==0;
     if(mounted_trial)result=fat_check(*blocks);

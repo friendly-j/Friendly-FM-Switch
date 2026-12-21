@@ -9,18 +9,13 @@ static int switch_read(uint32_t lba,uint8_t *out){
     if((uint32_t)(boot_ms()-scan_start)>=60000u || !usb_host_connected())return -1;
     return usb_host_read_sectors(lba,out,1);
 }
-static int switch_probe(struct probe *p,uint8_t *ram){
-    uint32_t started=boot_ms();
-    scan_start=started;
-    fm1_usb_off();fm1_delay_ms(50);usb_host_init(ep0buf);
-    while((uint32_t)(boot_ms()-started)<15000u){
-        fm1_wdt_feed();
-        if(usb_host_connected())usb_host_poll(boot_ms());
-        if(uhost.state==UHOST_ERROR)return HUB_ERROR;
-        if(uhost.state==UHOST_MSC_READY)break;
-        fm1_delay_ms(10);
-    }
-    if(uhost.state!=UHOST_MSC_READY)return TIMEOUT;
+#include "usb_wait.inc"
+static int switch_probe(struct probe *p,uint8_t *ram,void (*line)(unsigned,const char *)){
+    scan_start=boot_ms();
+    int rc=wait_for_disk(scan_start,&p->attached,line,2);
+    p->host_error=uhost.last_err;
+    p->device_class=uhost.dev_class;
+    if(rc)return rc;
     uint8_t first=usb_hub_mounted, count=usb_hub_msc_count;
     int best=NO_DRIVE;
     for(unsigned i=0;i<=count;i++){

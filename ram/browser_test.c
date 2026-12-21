@@ -22,6 +22,7 @@ int friendly_tick(void){
     if(ticks==21)return 2;
     if(ticks>=42 && ticks<=141)return 4;
     if(ticks>141)assert(off_calls==2);
+    if(scenario==2 || scenario==3)return 0;
     if(ticks==147){
         assert(!strcmp(rows[4],"> CHECK.FWS"));
         return 4;
@@ -37,6 +38,24 @@ int main(int argc,char **argv){
     assert(argc>=2);
     disk_suite();
     expected_dir=5;
+    for(int mode=0;mode<4;mode++){
+        ticks=off_calls=0;clock_ms=0xffffff00u;
+        scenario=mode==0?2:3;
+        uhost.last_err=mode==1?-9:-6;
+        uhost.dev_class=mode==2?9:0;
+        assert(friendly_session(0x856014)==(mode?HUB_ERROR:TIMEOUT));
+        assert(ticks==6141 && !read_count && off_calls==2);
+        assert(!strcmp(rows[12],"USB OFF - UNPLUG"));
+        const char *stage[]={"NO USB SIGNAL","BUS RESET","HUB DISCOVERY","DISK INTERFACE"};
+        assert(!strcmp(rows[8],stage[mode]));
+        if(mode){
+            assert(!strcmp(rows[4],"SIGNAL DETECTED"));
+            assert(!strcmp(rows[7],mode==1?"HOST CODE -9":"HOST CODE -6"));
+            assert(!strcmp(rows[11],"USB HOST ERROR"));
+        }
+    }
+    scenario=0;
+    puts("PASS browser startup errors, no sector reads, shutdown and 60 second display");
     for(int i=1;i<argc;i++){
         FILE *f=fopen(argv[i],"rb");assert(f);
         pkgsize=fread(pkg,1,sizeof pkg,f);assert(feof(f));fclose(f);
