@@ -63,3 +63,15 @@ for name in ("usb_host_read_sectors","msc_write_sectors","probe_run","fm1_catalo
 reject(validate,detector,1,addresses,"detect")
 reject(validate,detector,1,detect_symbols,"startup")
 print("PASS capacity-only profile")
+fat=wrap_app((raw[:8]+b'FM-1 FAT32 TEST\0'+b'32 KIB VERIFIED').ljust(128,b'\0'),'fm1')
+fs=dict(detect_symbols,probe_run=start+40,fat_read_one=start+44,fat_scratch=start+512)
+for k in ('__bss_end','__exception_stack_bottom','__exception_stack_top','__main_stack_bottom','__main_stack_top','__ram_end'):
+    fs[k]+=32768
+assert validate(fat,1,fs,'fat')==17920+32768
+for name in ('msc_write_sectors','flash_write','package_scan','fm1_catalog','inspect_stream'):
+    reject(validate,fat,1,dict(fs,**{name:start+16}),'fat')
+reject(validate,fat,1,dict(fs,fat_scratch=start+516),'fat')
+reject(validate,fat,1,dict(fs,fat_scratch=start+128),'fat')
+reject(validate,detector,1,fs,'fat')
+reject(validate,fat,1,fs,'detect')
+print('PASS isolated FAT32 profile and probe buffer bounds')

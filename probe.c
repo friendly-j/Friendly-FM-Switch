@@ -58,12 +58,16 @@ static int find_entry(struct probe *p,uint32_t *c,const char *name,int dir,uint3
     return BAD_CHAIN;
 }
 int probe_run(struct probe *p,sector_reader read,uint32_t sectors,uint8_t *out){
+    p->stage=MOUNT_VOLUME;
     p->catalog.count=p->catalog.more=0;
     p->read=read;p->capacity=sectors;p->bytes=p->reads=0;
     TRY(mount32(p));
     uint32_t c=dword(p->sector+44);
+    p->stage=FIND_FOLDER;
     TRY(find_entry(p,&c,"MBOOT      ",16,0));
+    p->stage=FIND_PATTERN;
     TRY(find_entry(p,&c,"PROBE   BIN",0,0));
+    p->stage=CHECK_PATTERN;
     uint32_t state=0x13579bdfu;
     while(p->bytes<PROBE_SIZE){
         if(!valid(p,c))return BAD_CHAIN;

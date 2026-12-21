@@ -16,17 +16,22 @@ static void fm1_usb_off(void){off++;}
 static void fm1_wdt_feed(void){}
 static void fm1_delay_ms(unsigned n){ms+=n;}
 static void usb_host_init(int *p){assert(p==ep0buf&&off==1&&boot_ms==now);entered++;uhost.state=0;uhost.last_err=0;uhost.dev_class=0;}
+#ifdef FAT_TRIAL
+#include "fat_disk.inc"
+#else
+#define TEST_BLOCKS 125829120
 static int usb_host_connected(void){return mode!=7;}
+#endif
 static void usb_host_poll(uint32_t t){assert(t==ms);if(mode==14)return;
     uhost.state=mode==8?UHOST_ERROR:UHOST_MSC_READY;
     if(mode==8){uhost.last_err=-6;uhost.dev_class=9;}}
 static int usb_host_read_capacity(uint32_t *blocks,uint32_t *bytes){
-    *blocks=mode==9?0:125829120;*bytes=mode==10?4096:512;return mode==11;
+    *blocks=mode==9?0:TEST_BLOCKS;*bytes=mode==10?4096:512;return mode==11;
 }
 #include "capacity.inc"
 void detect_report(int result,int detail,uint32_t sectors,uint32_t bytes){
     (void)detail;assert(!boot_ms && off==2);reported++;
-    if(!result)assert(sectors==125829120 && bytes==512);
+    if(!result)assert(sectors==TEST_BLOCKS && bytes==512);
 }
 static int detect(uint32_t *blocks){return friendly_capacity(now,blocks);}
 #include "detect.c"
@@ -37,7 +42,11 @@ void friendly_line(unsigned row,uint16_t color,const char *s,unsigned n){
     if((row==7||row==8) && n && entered)assert(off==2);
     if(!strcmp(s,"USB HOST OFF")){assert(off==2);after++;}
     if(!strcmp(s,"DRIVE DETECTED"))assert(mode==6);
+#ifdef FAT_TRIAL
+    if(row==6 && n)assert((mode==6||mode==23) && !strcmp(s,"0058674 MIB"));
+#else
     if(row==6 && n)assert(mode==6 && !strcmp(s,"0061440 MIB"));
+#endif
 }
 int friendly_tick(void){
     tick++;
@@ -68,6 +77,21 @@ int main(void){
         if(mode==14)assert(!strcmp(rows[8],"NO DISK READY"));
         if(mode>=9 && mode<=11)assert(!strcmp(rows[8],"CAPACITY CHECK"));
     }
+#ifdef FAT_TRIAL
+    assert(!memcmp(fat_scratch,pattern,PROBE_SIZE));
+    const char *labels[]={"MBOOT MISSING","PROBE.BIN MISSING","WRONG FILE SIZE","BAD FAT CHAIN",
+        "DATA MISMATCH","SECTOR READ ERROR","READ TIMEOUT","FAT32 NOT FOUND","32 KIB VERIFIED"};
+    int results[]={NOT_FOUND,NOT_FOUND,BAD_LENGTH,BAD_CHAIN,BAD_DATA,IO_FAIL,IO_FAIL,BAD_FAT,0};
+    for(mode=15;mode<=23;mode++){
+        memset(rows,0,sizeof rows);off=entered=reported=after=tick=reads=0;ms=0xffffff00u;
+        assert(friendly_session(0x856014)==results[mode-15]);
+        assert(off==2 && reported==1 && after==1 && reads<=69);
+        assert(!strcmp(rows[8],labels[mode-15]));
+        if(mode==19)assert(!strcmp(rows[9],"MATCHED 32767 BYTES"));
+        if(mode==23)assert(reads==69 && !strcmp(rows[9],"MATCHED 32768 BYTES"));
+    }
+    puts("PASS FAT32 file check, errors, timeout, disconnect and recovery");
+#endif
     assert(!strcmp(failed_step(-6,0),"DISK INTERFACE"));
     assert(!strcmp(failed_step(-9,0),"BUS RESET"));
     assert(!strcmp(failed_step(-16,0),"DISK STARTUP"));

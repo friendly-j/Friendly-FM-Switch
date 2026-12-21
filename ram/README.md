@@ -4,6 +4,17 @@ Private engineering builds for review only. Do not install, flash, rename to MEN
 
 ## Scope
 
+- friendlyfat.app is a separate FM-1 RAM trial using the same handover as
+  friendlydetect.app below. Never arm USB host mode while connected to a Mac.
+  It reads only filesystem metadata and MBOOT/PROBE.BIN on a FAT32 volume
+  at sector zero or in the first supported MBR partition (0x0B or 0x0C).
+  It requires 512-byte sectors. GPT and exFAT are unsupported.
+  It checks the 32 KiB pattern and the end of the cluster chain. Look for
+  FAT32 READ OK and 32 KIB VERIFIED. A full byte count alone can still
+  accompany a chain error. Photograph the result after USB HOST OFF.
+  The 20-second deadline is checked between reads and cannot interrupt a
+  stalled transfer. The trial omits package scanning and launching.
+
 - friendlystart.app is the FM-1 startup-only trial. Keep the Mac connected.
   It has its own session object without the host, filesystem or package reader.
   The runtime stops device USB during startup. Panel test 2 shows red, green
@@ -62,4 +73,4 @@ No file is launched. The separate 0.8 emulator menu still uses simulated names.
 
 The manual diagnostic workflow pins m-apps, m-bootloader and MODD. The m-apps runtime supplies the entry, stacks, zero initialisation, clock setup, watchdog, reset, keys and panel drivers. The C USB adapter uses MODD. The separate 0.6 LCD object is still compile-checked and is excluded from the RAM link. The new memory check uses the kit slot 0x01C30000 to below 0x01C7F000 with the log above it. The earlier MODD boot area is a different layout.
 
-Use bash ram/test.sh and python3 ram/test_verify.py /path/to/m-bootloader for local checks. The workflow also runs build.sh, check-host.sh and ram/build.sh with isolated Linux checkouts. The final check reads linker symbols and the APP1 trailer. Inspect both maps for unexpected sections, DMA placement and write paths, and verify actual stack use, timeout behaviour and USB handover before any hardware trial. The symbol checks alone cannot prove absence of writes or successful recovery. Do not distribute the private candidates without a licence and source review.
+Use bash ram/test.sh and python3 ram/test_verify.py /path/to/m-bootloader for local checks. The workflow also runs build.sh, check-host.sh and ram/build.sh with isolated Linux checkouts. The final check reads linker symbols and the APP1 trailer. Inspect all maps for unexpected sections, DMA placement and write paths, and verify actual stack use, timeout behaviour and USB handover before any hardware trial. The symbol checks alone cannot prove absence of writes or successful recovery. Do not distribute the private candidates without a licence and source review.

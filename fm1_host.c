@@ -28,7 +28,7 @@ static uint32_t (*boot_ms)(void);
 #include "src/usb/host/usb_host_enum.c"
 #include "src/usb/host/usb_hub.c"
 #include "src/usb/msc/usb_msc.c"
-#ifdef CAPACITY_ONLY
+#if defined(CAPACITY_ONLY) || defined(FAT_TRIAL)
 #include "ram/capacity.inc"
 #else
 #include "modd_probe.inc"

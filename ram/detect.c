@@ -27,8 +27,13 @@ static int detect(uint32_t *blocks){
 #endif
 int friendly_session(uint32_t id){
     if(id!=0x856014 && id!=0xb36014)return 33;
+#ifdef FAT_TRIAL
+    LINE(0,"FM-1 FAT32 TEST");
+    LINE(2,"READ ONLY PROBE.BIN");
+#else
     LINE(0,"FM-1 USB DETECT 2");
     LINE(2,"CAPACITY ONLY");
+#endif
     LINE(4,"DISCONNECT MAC");
     LINE(5,"FIT POWERED USB");
     LINE(7,"THEN PRESS OCT+");
@@ -56,7 +61,11 @@ int friendly_session(uint32_t id){
         int result=detect(&blocks);
         LINE(3,"USB HOST OFF");
         if(!result){
+#ifdef FAT_TRIAL
+            LINE(5,"FAT32 READ OK");
+#else
             LINE(5,"DRIVE DETECTED");
+#endif
             char label[]="0000000 MIB";
             uint32_t mib=blocks/2048;
             for(unsigned i=7;i;){label[--i]=(char)('0'+mib%10);mib/=10;}
@@ -64,7 +73,12 @@ int friendly_session(uint32_t id){
         }else if(result==TIMEOUT)LINE(5,"USB TIMEOUT");
         else if(result==HUB_ERROR)LINE(5,"USB HOST ERROR");
         else if(result==41){LINE(4,"");LINE(5,"TIMER ERROR");}
+#ifdef FAT_TRIAL
+        else if(blocks && result!=BAD_MEDIA)LINE(5,"FILE CHECK FAILED");
+        else LINE(5,"CHECK MEDIA");
+#else
         else LINE(5,"BAD CAPACITY");
+#endif
         LINE(10,"UNPLUG SPLITTER");
         LINE(12,"60 SEC TO EXIT");
         for(unsigned i=0;i<6000;i++)if(friendly_tick()<0)return 41;
