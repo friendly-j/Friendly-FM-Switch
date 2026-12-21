@@ -23,7 +23,9 @@ static uint16_t crc(uint16_t c,const uint8_t *p,unsigned n){
 static void unpack(uint8_t *p,unsigned n){
     uint16_t k=65535;while(n--){*p++^=(uint8_t)k;k=advance(k);}
 }
-static int parse(uint8_t *buf,uint32_t size,enum model m,struct info *out,uint32_t *from,unsigned *woven){
+// Bounded, ordered data spans. These offsets refer only to the input file.
+struct span { uint32_t start,end; uint16_t expected; };
+static int parse(uint8_t *buf,uint32_t size,enum model m,struct info *out,struct span *parts,unsigned *woven){
     unsigned prefix=20,i=0;
     while(prefix<40 && buf[48*prefix+47]==125)prefix++;
     if(prefix==40)return INVALID_PACKAGE;
@@ -39,15 +41,28 @@ static int parse(uint8_t *buf,uint32_t size,enum model m,struct info *out,uint32
     if(!count||count>12||len>size-prefix||len<64+80*count||
        crc(0,buf+2,62)!=w(buf)||crc(0,buf+64,count*80)!=w(buf+2))return INVALID_PACKAGE;
     unsigned found=0;
+    uint32_t previous=64+80*count;
     for(i=0;i<count;i++){
         uint8_t *e=buf+64+i*80;unpack(e,80);
         uint32_t off=d(e+8),n=d(e+12);
         if(off>len||n>len-off)return INVALID_PACKAGE;
-        if(w(e)==100||w(e)==50)continue; // ota.bin and USR are not installed
-        if(w(e)!=0)return UNSUPPORTED; // no extra regions in this prototype
+        if(n && off<previous)return INVALID_PACKAGE;
+        if(n)previous=off+n;
+        if(w(e)==100||w(e)==50)continue; // updater data outside the browser check
+        if(w(e)==101 || w(e)==102){
+            if(!found || !n)return INVALID_PACKAGE;
+            if(w(e)==101 && !out->resources && equal(e+64,"res.bin",8)){
+                out->resources=1;
+            }else if(w(e)==102 && out->resources==1 && equal(e+64,"crcs.bin",9)){
+                out->resources=2;
+            }else return UNSUPPORTED;
+            parts[out->resources]=(struct span){off,off+n,w(e+4)};
+            continue;
+        }
+        if(w(e)!=0)return UNSUPPORTED;
         if(++found!=1||!equal(e+64,"flash.bin",10)||off<64+80*count||n<=0x4000)return INVALID_PACKAGE;
         if(n>0xff000||(m==SMK37&&n>0xc0000))return PROTECTED;
-        out->checksum=w(e+4);out->flash_size=n;*from=off;
+        out->checksum=w(e+4);out->flash_size=n;parts[0]=(struct span){off,off+n,w(e+4)};
     }
     return found?0:INVALID_PACKAGE;
 }
@@ -57,21 +72,32 @@ int inspect_stream(next_fn next,void *context,uint32_t size,enum model model,str
     *out=(struct info){0};out->file_size=size;
     if(size<2048||size>2097152)return BAD_LENGTH;
     for(unsigned i=0;i<4;i++)if(next(context,buf+512*i))return IO_FAIL;
-    uint32_t start=0;unsigned woven=0;int r=parse(buf,size,model,out,&start,&woven);
+    struct span parts[3];
+    unsigned woven=0;
+    int r=parse(buf,size,model,out,parts,&woven);
     if(r)return r;
-    // Payload starts after the decoded header.
-    uint32_t end=start+out->flash_size;
-    uint16_t c=0;
-    if(start<1024)return UNSUPPORTED;
-    uint32_t first=2048-woven;
-    if(start<first)c=crc(c,buf+start,(end<first?end:first)-start);
-    for(uint32_t pos=first;pos<end;pos+=512){
-        if(next(context,buf))return IO_FAIL;
-        if(pos+512<=start)continue;
-        uint32_t lo=pos<start?start-pos:0, hi=end-pos<512?end-pos:512;
-        c=crc(c,buf+lo,hi-lo);
+    if(parts[0].start<1024)return UNSUPPORTED;
+    // Keep the current sector across span boundaries, even when two
+    // consecutive sections share a sector. No payload-sized allocation.
+    uint32_t pos=0,available=2048-woven;
+    for(unsigned i=0;i<=out->resources;i++){
+        uint16_t c=0;
+        uint32_t at=parts[i].start;
+        while(at<parts[i].end){
+            if(at>=pos+available){
+                pos+=available;
+                if(next(context,buf))return IO_FAIL;
+                available=512;
+                continue;
+            }
+            uint32_t stop=pos+available;
+            if(stop>parts[i].end)stop=parts[i].end;
+            c=crc(c,buf+(at-pos),stop-at);
+            at=stop;
+        }
+        if(c!=parts[i].expected)return INVALID_PACKAGE;
     }
-    return c==out->checksum?0:INVALID_PACKAGE;
+    return 0;
 }
 static int file_call(void *f,uint8_t *b){return (*(int (**)(uint8_t *))f)(b);}
 int package_file(int (*read_next)(uint8_t *),uint32_t n,enum model m,struct info *out){

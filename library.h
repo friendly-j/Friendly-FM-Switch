@@ -4,7 +4,7 @@
 #include "probe.h"
 enum model { UNKNOWN, FM1, SMK37 };
 enum { WRONG_MODEL=11, INVALID_PACKAGE, PROTECTED, UNSUPPORTED };
-struct info { char identity[21]; uint32_t file_size, flash_size; uint16_t checksum; };
+struct info { char identity[21]; uint32_t file_size, flash_size; uint16_t checksum; uint8_t resources; };
 typedef int (*marker_read)(uint32_t,uint8_t *);
 enum model detect_model(uint32_t jedec, marker_read read8);
 int fm1_catalog(struct probe *);

@@ -38,6 +38,20 @@ static uint32_t elapsed(void){return (fm1_ticks()-start)/(1000u*FM1_TICKS_PER_US
 #else
 static uint32_t elapsed(void){return 0;}
 #endif
+// Show a compact filename stem. Keep the independent package ID in details.
+static void title(char *dst,const char *name){
+    unsigned n=0;
+    while(name[n])n++;
+    unsigned ext=n && (name[n-1]=='c' || name[n-1]=='C')?5:4;
+    if(n>ext && name[n-ext]=='.')n-=ext;
+    for(unsigned i=0;i<n && i<18;i++){
+        unsigned k=n>18 && i>=9?n-18+i:i;
+        char c=name[k];
+        if((c=='-' || c=='_') && k+1<n && name[k+1]>='0' && name[k+1]<='9')c=' ';
+        dst[i]=n>18 && i>=7 && i<=9?'.':c;
+    }
+    dst[n>18?18:n]=0;
+}
 // The host is already off. Only display the in-memory scan results.
 static void page(unsigned index,unsigned detail){
     const struct catalog *list=&volume.catalog;
@@ -45,8 +59,11 @@ static void page(unsigned index,unsigned detail){
     for(unsigned i=2;i<15;i++)say(i,WHITE,"");
     say(2,AMBER,"USB OFF - UNPLUG");
     if(detail){
-        say(4,WHITE,f->name);
+        unsigned length=0;
+        while(f->name[length])length++;
+        for(unsigned i=0;i<length;i+=20)say(3+i/20,WHITE,f->name+i);
         say(6,WHITE,f->identity);
+        if(f->resources && !f->status)say(7,AMBER,"RESOURCE CRC OK");
         say(8,f->status?AMBER:GREEN,result_text(f->status));
         say(10,WHITE,"NO APP STARTED");
         say(12,WHITE,"REC BACK");
@@ -54,10 +71,10 @@ static void page(unsigned index,unsigned detail){
         say(3,WHITE,list->more?"FIRST 8 FILES":"MBOOT FM1");
         for(unsigned i=0;i<list->count;i++){
             const struct candidate *item=&list->files[i];
-            char label[16]={' ',' ',0};
+            char label[21]={' ',' ',0};
             label[0]=i==index?'>':' ';
             label[1]=item->status?'?':' ';
-            for(unsigned j=0;j<13;j++)if(!(label[j+2]=item->name[j]))break;
+            title(label+2,item->name);
             say(i+4,i==index?GREEN:item->status?AMBER:WHITE,label);
         }
         say(12,WHITE,"OCT MOVE PLAY INFO");

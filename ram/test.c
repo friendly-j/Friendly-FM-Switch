@@ -31,8 +31,8 @@ int friendly_tick(void){
         if(ticks<=20)return 0;
         if(ticks<=151)return 4;
         if(ticks==157)return 1;
-        if(ticks==163){assert(!strcmp(rows[5],">?B.FWS"));return 4;}
-        if(ticks==169){assert(!strcmp(rows[4],"B.FWS")&&!strcmp(rows[8],"MODEL MISMATCH"));return 8;}
+        if(ticks==163){assert(!strcmp(rows[5],">?B"));return 4;}
+        if(ticks==169){assert(!strcmp(rows[3],"B.FWS")&&!strcmp(rows[8],"MODEL MISMATCH"));return 8;}
         if(ticks==175)return 2;
         if(ticks==181)return 4;
         if(ticks==187){assert(!strcmp(rows[6],"FM-1-900")&&!strcmp(rows[8],"READ OK"));return 8;}
@@ -65,6 +65,24 @@ int main(void){
     assert(!strcmp(rows[7],"USB HOST OFF"));
     puts("PASS SMK display only");
 #else
+    volume.catalog.count=1;
+    strcpy(volume.catalog.files[0].name,"amb-1.3.3.fwsc");
+    page(0,0);
+    assert(!strcmp(rows[4],"> AMB 1.3.3"));
+    strcpy(volume.catalog.files[0].name,"fmini-1-fm1-2.6.0.fwsc");
+    page(0,1);
+    assert(!strcmp(rows[3],"FMINI-1-FM1-2.6.0.FW") && !strcmp(rows[4],"SC"));
+    strcpy(volume.catalog.files[0].name,"1234567890123456789012345678901234567890123456789012345.fwsc");
+    page(0,0);
+    assert(strlen(rows[4])==20 && strstr(rows[4],"..."));
+    page(0,1);
+    assert(strlen(rows[5])==20 && !strcmp(rows[5]+15,".FWSC"));
+    volume.catalog.files[0].resources=2;
+    page(0,1);
+    assert(!strcmp(rows[7],"RESOURCE CRC OK"));
+    volume.catalog.files[0].resources=0;
+    page(0,1);
+    assert(!rows[7][0]);
     int expected[]={40,40,40,41,40,40,0,TIMEOUT,0,40,40,41,40};
     for(mode=0;mode<13;mode++){
         scans=ticks=0;

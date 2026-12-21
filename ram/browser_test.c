@@ -24,12 +24,12 @@ int friendly_tick(void){
     if(ticks>141)assert(off_calls==2);
     if(scenario==2 || scenario==3)return 0;
     if(ticks==147){
-        assert(!strcmp(rows[4],"> CHECK.FWS"));
+        assert(!strcmp(rows[4],"> CHECK"));
         return 4;
     }
     if(ticks==153){
         assert(!strcmp(rows[8],"READ OK") && !strcmp(rows[10],"NO APP STARTED"));
-        printf("%s %s %s\n",rows[4],rows[6],rows[8]);
+        printf("%s %s %s\n",rows[3],rows[6],rows[8]);
         return 8;
     }
     return ticks==159?8:0;

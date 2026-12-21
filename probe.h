@@ -8,7 +8,8 @@ typedef int (*sector_reader)(uint32_t, uint8_t *);
 #define MAX_FILES 8
 struct candidate {
     uint32_t cluster, size;
-    char name[13], identity[21];
+    char name[61], identity[21];
+    uint8_t resources;
     int status;
 };
 struct catalog { unsigned count, more; struct candidate files[MAX_FILES]; };

@@ -13,3 +13,5 @@ cc "${flags[@]}" ram/detect_test.c -o build/detect-test
 build/detect-test
 cc "${flags[@]}" -DFAT_TRIAL ram/detect_test.c probe.c -o build/fat-test
 build/fat-test
+cc "${flags[@]}" -DSWITCH_LIBRARY ram/vfat_test.c library.c -o build/vfat-test
+build/vfat-test

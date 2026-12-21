@@ -108,9 +108,12 @@ int package_scan(struct probe *p,enum model m,struct info *out){
     struct cursor cursor={p,c,0};
     return inspect_stream(stream_read,&cursor,size,m,out);
 }
+#include "vfat.inc"
 // Snapshot directory metadata before reading files. Both use the same sector buffer.
 static int collect(struct probe *p,uint32_t c,struct catalog *list){
     uint32_t seen[128];
+    struct long_name lfn;
+    lfn.next=22;
     for(unsigned step=0;step<128 && valid(p,c);step++){
         for(unsigned k=0;k<step;k++)if(seen[k]==c)return BAD_CHAIN;
         seen[step]=c;
@@ -119,17 +122,13 @@ static int collect(struct probe *p,uint32_t c,struct catalog *list){
             for(unsigned i=0;i<512;i+=32){
                 const uint8_t *e=p->sector+i;
                 if(!e[0])return 0;
-                // Ignore deleted, hidden, system, volume, LFN and directory entries.
-                if(e[0]==229 || e[0]=='.' || e[0]==' ' || (e[11]&0x1e) ||
-                   e[8]!='F' || e[9]!='W' || e[10]!='S')continue;
+                if(e[0]==229){lfn.next=22;continue;}
+                if(e[11]==15){fragment(&lfn,e);continue;}
+                char name[61];
+                if(!firmware_name(&lfn,e,name))continue;
                 if(list->count==MAX_FILES){list->more=1;return 0;}
                 struct candidate *f=&list->files[list->count++];
-                unsigned n=0;
-                while(n<8 && e[n]!=' '){
-                    f->name[n]=(e[n]>=33 && e[n]<=126)?(char)e[n]:'?';
-                    n++;
-                }
-                for(unsigned j=0;j<5;j++)f->name[n+j]=".FWS"[j];
+                for(unsigned j=0;j<sizeof name;j++)if(!(f->name[j]=name[j]))break;
                 f->cluster=word(e+26)|(word(e+20)<<16);
                 f->size=dword(e+28);
                 f->identity[0]=0;
@@ -158,6 +157,7 @@ int fm1_catalog(struct probe *p){
         p->reads=0;
         f->status=valid(p,f->cluster)?inspect_stream(stream_read,&cursor,f->size,FM1,&info):BAD_CHAIN;
         if(f->status==IO_FAIL){list->count=0;return IO_FAIL;}
+        f->resources=f->status?0:info.resources;
         if(!f->status){
             for(unsigned j=0;j<sizeof f->identity;j++){
                 f->identity[j]=info.identity[j];

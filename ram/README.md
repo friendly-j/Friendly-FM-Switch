@@ -61,17 +61,28 @@ and record the signed HOST CODE and stage. A timeout distinguishes NO USB
 SIGNAL from NO DISK READY. Startup errors stay visible for about 60 seconds.
 
 The RAM candidate requires the existing MBOOT/PROBE.BIN pattern. It checks
-up to eight visible files with FAT short names ending in .FWS in MBOOT/FM1,
-in directory order. CHECK.FWS still works. Use simple names such as SKIFF.FWS.
-Long filename records and nested folders are ignored. The file limit applies
-before validation. A drive read error discards the results.
+up to eight visible .fwsc or .fws files in MBOOT/FM1 in directory order.
+Copy original packages without renaming. CHECK.FWS remains supported.
+The reader checks VFAT sequence numbers and short-name checksums. It skips
+broken name chains, dot files, hidden and system files, and subdirectories.
+The limit applies before package validation. A read error discards the list.
+
+Names and versions come from filenames. The package ID is shown separately.
+The list shows up to 18 characters and details show up to 60, abbreviating
+the middle of longer names. Unsupported characters appear as question marks.
+Files with identical stems can appear twice. Use PLAY to check the extension.
+The SMK display trial and separate CHECK.FWS tools are unchanged.
 
 The screen shows a snapshot after USB shutdown. OCT− and OCT+ move the
 selection. PLAY displays the file name, the package ID if accepted, and
 the check result. A question mark before a filename flags an error. Underscores appear as dashes on the display. REC goes back or exits.
 The browser exits after about 60 seconds of inactivity. READ OK means the
 package passed the current header, model, size and flash payload checksum
-checks. It does not establish authenticity, bootability or safe installation.
+checks. For Shrub-style packages, RESOURCE CRC OK indicates the reader
+also checked res.bin (type 101) and any following crcs.bin (type 102).
+Only these ordered resource layouts are supported. No resource addresses
+are applied. Installer data and separately downloaded samples are outside
+these checks. READ OK does not establish authenticity, bootability or safe installation.
 No file is launched. The separate 0.8 emulator menu still uses simulated names.
 
 ## Build and review
