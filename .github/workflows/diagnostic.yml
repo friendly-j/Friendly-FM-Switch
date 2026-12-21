@@ -1,5 +1,8 @@
 name: Friendly FM Switch diagnostics
 on:
+  push:
+    branches:
+      - codex/fm1-usb-host
   workflow_dispatch:
 permissions:
   contents: read
