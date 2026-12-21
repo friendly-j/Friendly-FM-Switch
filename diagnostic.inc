@@ -11,6 +11,14 @@ static int diagnose(enum model expected,struct probe *p,uint8_t *ram,uint32_t je
     if(r){fm1_usb_off();line(4,result_text(r));return r;}
     line(4,"32 KIB VERIFIED");
     if(m==FM1){
+#ifdef RAM_BROWSER
+        r=compare_slot(p,ram,jedec,line);
+        if(r!=NOT_FOUND){
+            fm1_usb_off();
+            p->comparing=1;
+            return r;
+        }
+#endif
         line(6,"CHECKING FILES");
         r=fm1_catalog(p);
         fm1_usb_off();

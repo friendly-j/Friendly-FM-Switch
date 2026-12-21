@@ -111,3 +111,18 @@ No file is launched. The separate 0.8 emulator menu still uses simulated names.
 The manual diagnostic workflow pins m-apps, m-bootloader and MODD. The m-apps runtime supplies the entry, stacks, zero initialisation, clock setup, watchdog, reset, keys and panel drivers. The C USB adapter uses MODD. The separate 0.6 LCD object is still compile-checked and is excluded from the RAM link. The new memory check uses the kit slot 0x01C30000 to below 0x01C7F000 with the log above it. The earlier MODD boot area is a different layout.
 
 Use bash ram/test.sh and python3 ram/test_verify.py /path/to/m-bootloader for local checks. The workflow also runs build.sh, check-host.sh and ram/build.sh with isolated Linux checkouts. The final check reads linker symbols and the APP1 trailer. Inspect all maps for unexpected sections, DMA placement and write paths, and verify actual stack use, timeout behaviour and USB handover before any hardware trial. The symbol checks alone cannot prove absence of writes or successful recovery. Do not distribute the private candidates without a licence and source review.
+
+## Read-only USB snapshot comparison (FM-1 RAM browser)
+
+After the normal powered USB handover and PROBE.BIN check, a file named
+MBOOT/SKTEST.BIN takes priority over the firmware list. Remove or rename it
+to browse packages again. The file must be a Slots v1 snapshot for this
+model and flash chip. Keep snapshots private. The comparison validates
+the header, sector map, length, FAT chain termination and payload CRC.
+It compares each of the 251 sectors from 0x04 through 0xFE, treating
+omitted sectors as blank. Boot sectors and 0xFF are outside this scope.
+
+A valid file may differ after normal use. The screen reports the number of
+differing sectors and the first sector in hexadecimal. This check neither
+writes nor runs the snapshot and cannot certify a restore. Disconnect the
+splitter when USB OFF - UNPLUG appears. REC exits or wait 60 seconds.

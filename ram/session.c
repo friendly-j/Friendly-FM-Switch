@@ -137,7 +137,38 @@ static int browse(int result){
     }
     return result;
 }
+#ifdef RAM_BROWSER
+static int comparison_screen(int r){
+    for(unsigned i=3;i<15;i++)say(i,WHITE,"");
+    say(3,WHITE,"MBOOT/SKTEST.BIN");
+    if(!r || r==SLOT_DIFF){
+        say(5,GREEN,"SLOT CRC OK");
+        if(!r)say(7,GREEN,"251 SECTORS MATCH");
+        else{
+            char count[]="000 SECTORS DIFFER",first[]="FIRST SECTOR 0X00";
+            unsigned n=volume.changes;
+            for(unsigned i=3;i;){count[--i]='0'+n%10;n/=10;}
+            first[15]="0123456789ABCDEF"[volume.first_diff>>4];
+            first[16]="0123456789ABCDEF"[volume.first_diff&15];
+            say(7,AMBER,count);say(8,WHITE,first);
+        }
+    }else say(6,AMBER,r==SLOT_FLASH_FAIL?"FLASH READ ERROR":
+        r==BAD_DATA?"BAD SLOT OR CRC":r==BAD_LENGTH?"BAD SLOT LENGTH":result_text(r));
+    say(10,WHITE,"NO WRITES");
+    say(12,AMBER,"USB OFF - UNPLUG");
+    say(13,WHITE,"REC EXIT OR 60 SEC");
+    for(unsigned i=0;i<6000;i++){
+        int k=friendly_tick();
+        if(k<0)return TIMER_FAILED;
+        if(k&8)break;
+    }
+    return r;
+}
+#endif
 static int scan(uint32_t id){
+#ifdef RAM_BROWSER
+    volume.comparing=0;
+#endif
     volume.catalog.count=0;
 #ifndef HOST_TEST
     uint32_t saved_clock=FM1_CLK_CON1;
@@ -199,6 +230,9 @@ int friendly_session(uint32_t id){
         if(++held<100)continue;
         for(unsigned i=3;i<13;i++)say(i,WHITE,"");
         int result=scan(id);
+#ifdef RAM_BROWSER
+        if(volume.comparing)return comparison_screen(result);
+#endif
         if(volume.catalog.count)return browse(result);
         say(11,result?AMBER:GREEN,result==TIMER_FAILED?"TIMER BUSY":result_text(result));
         say(12,WHITE,"USB OFF - UNPLUG");

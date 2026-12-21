@@ -58,6 +58,11 @@ static int usb_host_read_sectors(uint32_t l,uint8_t*b,uint32_t n){
     if(c==4){memcpy(b,"MBOOT      ",11);b[11]=16;b[26]=3;return 0;}
     if(c==3){
         if(scenario==8 || (scenario==13 && dev==0))return 0;
+#ifdef RAM_BROWSER
+        if(scenario==18){
+            memcpy(b+32,"SKTEST  BIN",11);b[43]=32;put(b+58,200);put(b+60,pkgsize);
+        }else
+#endif
         if(pkgsize){
             memcpy(b+32,"FM1        ",11);b[43]=16;b[58]=5;
             memcpy(b+64,"SMK37      ",11);b[75]=16;b[90]=6;

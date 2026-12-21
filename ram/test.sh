@@ -16,3 +16,11 @@ cc "${flags[@]}" -DFAT_TRIAL ram/detect_test.c probe.c -o build/fat-test
 build/fat-test
 cc "${flags[@]}" -DSWITCH_LIBRARY ram/vfat_test.c library.c -o build/vfat-test
 build/vfat-test
+cc "${flags[@]}" -DRAM_BROWSER -DSWITCH_LIBRARY ram/compare_test.c probe.c library.c -o build/compare-test
+python3 - <<'PY' | build/compare-test
+from slotcheck import *
+raw=bytearray(BLANK*256)
+raw[4*4096]=7
+raw[255*4096-1]=9
+sys.stdout.buffer.write(make_slot(raw,1,0x856014))
+PY

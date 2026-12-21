@@ -19,9 +19,16 @@ struct candidate {
 struct catalog { unsigned count, more; struct candidate files[MAX_FILES]; };
 enum probe_stage { MOUNT_VOLUME, FIND_FOLDER, FIND_PATTERN, CHECK_PATTERN };
 struct probe {
+#ifdef RAM_BROWSER
+    unsigned comparing, changes, first_diff;
+#endif
     unsigned attached;
     int8_t host_error;
     uint8_t device_class;
     enum probe_stage stage; struct catalog catalog; sector_reader read; uint32_t capacity, fat, data, clusters, spc, reads, bytes; uint8_t sector[512] __attribute__((aligned(4))); };
+#ifdef RAM_BROWSER
+enum { SLOT_DIFF=45, SLOT_FLASH_FAIL=46 };
+int compare_slot(struct probe *,uint8_t *,uint32_t,void (*)(unsigned,const char *));
+#endif
 int probe_run(struct probe *,sector_reader,uint32_t,uint8_t *);
 #endif

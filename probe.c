@@ -169,3 +169,7 @@ int fm1_catalog(struct probe *p){
     return passed?0:list->files[0].status;
 }
 #endif
+
+#if defined(RAM_BROWSER) && defined(SWITCH_LIBRARY)
+#include "ram/compare.inc"
+#endif

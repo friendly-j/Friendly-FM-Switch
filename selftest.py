@@ -45,7 +45,7 @@ with tempfile.TemporaryDirectory() as tmp:
                         'panel_test.c','probe.c','library.c','-o',exe],cwd=root,check=True)
         subprocess.run([exe,files[0]],cwd=root,check=True)
         subprocess.run(['cc','-std=c11','-Wall','-Wextra','-Werror','-I.','-DSWITCH_LIBRARY',
-                        'ram/browser_test.c','probe.c','library.c','-o',exe],cwd=root,check=True)
+                        '-DRAM_BROWSER','ram/browser_test.c','probe.c','library.c','-o',exe],cwd=root,check=True)
         subprocess.run([exe,files[0]],cwd=root,check=True)
         subprocess.run(['cc','-std=c11','-Wall','-Wextra','-Werror','check.c','library.c','-o',exe],cwd=root,check=True)
         def check(data,status):
