@@ -30,6 +30,7 @@ static int hold_result(int rc){
 static void status(unsigned row,const char *s){say(row+2,WHITE,s);}
 static struct probe volume;
 static uint8_t scratch[PROBE_SIZE] __attribute__((aligned(4)));
+#include "slot_preview.inc"
 #ifndef HOST_TEST
 #include "fm1_time.h"
 #include "fm1_usb.h"
@@ -52,10 +53,34 @@ static void title(char *dst,const char *name){
     }
     dst[n>18?18:n]=0;
 }
+// Sort indices only, keeping names, checksums and clusters together.
+static uint8_t order[MAX_FILES];
+static unsigned top;
+static int earlier(const char *a,const char *b){
+    for(unsigned i=0;i<61;i++){
+        unsigned x=(unsigned char)a[i],y=(unsigned char)b[i];
+        if(x>='a' && x<='z')x-=32;
+        if(y>='a' && y<='z')y-=32;
+        if(x!=y)return x<y;
+        if(!x)break;
+    }
+    return 0;
+}
+static void arrange(void){
+    const struct catalog *l=&volume.catalog;
+    top=0;
+    for(unsigned i=0;i<l->count;i++){
+        unsigned j=i;
+        while(j && earlier(l->files[i].name,l->files[order[j-1]].name)){
+            order[j]=order[j-1];j--;
+        }
+        order[j]=(uint8_t)i;
+    }
+}
 // The host is already off. Only display the in-memory scan results.
 static void page(unsigned index,unsigned detail){
     const struct catalog *list=&volume.catalog;
-    const struct candidate *f=&list->files[index];
+    const struct candidate *f=&list->files[order[index]];
     for(unsigned i=2;i<15;i++)say(i,WHITE,"");
     say(2,AMBER,"USB OFF - UNPLUG");
     if(detail){
@@ -68,14 +93,20 @@ static void page(unsigned index,unsigned detail){
         say(10,WHITE,"NO APP STARTED");
         say(12,WHITE,"REC BACK");
     }else{
-        say(3,WHITE,list->more?"FIRST 8 FILES":"MBOOT FM1");
-        for(unsigned i=0;i<list->count;i++){
-            const struct candidate *item=&list->files[i];
+        if(index<top)top=index;
+        if(index>=top+8)top=index-7;
+        char pos[]="MBOOT FM1  00/00 ";
+        pos[11]+=(index+1)/10;pos[12]+=(index+1)%10;
+        pos[14]+=list->count/10;pos[15]+=list->count%10;
+        if(list->more)pos[16]='+';
+        say(3,WHITE,pos);
+        for(unsigned i=top;i<list->count && i<top+8;i++){
+            const struct candidate *item=&list->files[order[i]];
             char label[21]={' ',' ',0};
             label[0]=i==index?'>':' ';
             label[1]=item->status?'?':' ';
             title(label+2,item->name);
-            say(i+4,i==index?GREEN:item->status?AMBER:WHITE,label);
+            say(i-top+4,i==index?GREEN:item->status?AMBER:WHITE,label);
         }
         say(12,WHITE,"OCT MOVE PLAY INFO");
         say(13,WHITE,"REC EXIT");
@@ -83,6 +114,7 @@ static void page(unsigned index,unsigned detail){
     say(14,AMBER,"READ ONLY 60S IDLE");
 }
 static int browse(int result){
+    arrange();
     unsigned index=0,detail=0,released=0;
     page(index,detail);
     for(unsigned idle=0;idle<6000;idle++){
@@ -141,11 +173,13 @@ int friendly_session(uint32_t id){
 #else
     if(id!=0x856014 && id!=0xb36014)return 33;
     say(1,WHITE,"FM-1 FILE BROWSER");
-    say(3,WHITE,"FM-1 ON BATTERY");
-    say(5,WHITE,"DISCONNECT MAC");
-    say(6,WHITE,"FIT POWERED USB");
-    say(8,GREEN,"THEN PRESS OCT+");
-    say(9,AMBER,"REC TO CANCEL");
+    say(3,WHITE,"KEEP MAC CONNECTED");
+    say(4,GREEN,"OCT- SLOT PREVIEW");
+    say(6,WHITE,"OR BROWSE ON BATTERY");
+    say(7,WHITE,"DISCONNECT MAC");
+    say(8,WHITE,"FIT POWERED USB");
+    say(9,GREEN,"THEN PRESS OCT+");
+    say(10,AMBER,"REC TO CANCEL");
     say(11,WHITE,"60 SEC TIMEOUT");
     unsigned armed=0,released=0,held=0;
     for(unsigned t=0;t<6000;t++){
@@ -153,8 +187,10 @@ int friendly_session(uint32_t id){
         if(k<0)return TIMER_FAILED;
         if(k&8)return CANCELLED;
         if(released<20){released=k?0:released+1;continue;}
+        if(!armed && k==1)return preview_slot();
         if(!armed && k==2){
             armed=1;released=0;
+            for(unsigned row=3;row<=9;row++)say(row,WHITE,"");
             say(7,WHITE,"MAC UNPLUGGED?");
             say(8,GREEN,"HOLD PLAY 1 SEC");
             continue;

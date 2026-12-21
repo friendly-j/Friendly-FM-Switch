@@ -53,6 +53,25 @@ Return codes are 0 for REC, 34 for initialisation failure, 40 for normal timeout
 41 for a timer or platform fault, 42 for bars, 43 for labels and 44 for redraw
 failure. Use the matching startup app when decoding the log.
 
+## FM-1 read-only slot preview
+
+Keep the Mac connected. Tap OCT− on the initial menu after all buttons
+have been released. No splitter or drive is required. This separate path
+never enters USB host mode. REC exits. It reads FM-1 sectors 4 through 254
+and displays the sector count and CRC32 of the proposed Slots v1 payload.
+The first sector is always included. Later erased sectors are omitted.
+No backup is written. A change in settings can change the result.
+The checksum covers the stored bytes only, not the sector map or boot area.
+It cannot determine a firmware name or establish restore safety.
+
+Run python3 slotcheck.py with no arguments for synthetic tests or pass a
+local M-Flasher .bin with its matching .json to check a backup. It verifies
+the recorded SHA-256 and compares every in-scope sector after encoding and
+decoding an in-memory snapshot. Keyboard sectors 192 and 193 are excluded.
+No device I/O or snapshot output. Keep all backups and metadata private.
+Format reference: https://github.com/jvitkauskas/m-apps/blob/main/apps/slots/slotfile.rs
+Interoperation with the actual Slots app still needs testing.
+
 ## FM-1 file browser
 
 The browser shares USB startup with the FAT32 trial. USB HOST ERROR occurs
@@ -61,7 +80,9 @@ and record the signed HOST CODE and stage. A timeout distinguishes NO USB
 SIGNAL from NO DISK READY. Startup errors stay visible for about 60 seconds.
 
 The RAM candidate requires the existing MBOOT/PROBE.BIN pattern. It checks
-up to eight visible .fwsc or .fws files in MBOOT/FM1 in directory order.
+the first 16 visible .fwsc or .fws files in MBOOT/FM1 in directory order,
+then sorts those names without regard to ASCII case. Eight rows scroll with
+OCT buttons. A plus after the count means there were additional files.
 Copy original packages without renaming. CHECK.FWS remains supported.
 The reader checks VFAT sequence numbers and short-name checksums. It skips
 broken name chains, dot files, hidden and system files, and subdirectories.

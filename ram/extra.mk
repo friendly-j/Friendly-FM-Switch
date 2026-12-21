@@ -1,6 +1,6 @@
 # Include after the pinned m-apps Makefile. Universal kit avoids assuming
 # a board on failure. The two payloads get separate board-specific trailers.
-friendlyfm_CFG := --cfg friendly_detect
+friendlyfm_CFG := --cfg friendly_detect --cfg friendly_browser
 friendlysmk_CFG := --cfg friendly_smk
 $(eval $(call APP_template,friendlyfm,any))
 $(eval $(call APP_template,friendlysmk,any))

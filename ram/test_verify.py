@@ -15,10 +15,10 @@ for model,tag in [('fm1',1),('smk37',2)]:
     if tag==1:
         symbols['friendly_fm1_usb']=start+32
         symbols['usb_enum_buf']=start+128
-        symbols.update(fm1_catalog=start+32,probe_run=start+36,inspect_stream=start+40,scratch=start+512)
+        symbols.update(friendly_slot_sector=start+48,fm1_catalog=start+32,probe_run=start+36,inspect_stream=start+40,scratch=start+512)
         for k in ('__bss_end','__exception_stack_bottom','__exception_stack_top','__main_stack_bottom','__main_stack_top','__ram_end'):
             symbols[k]+=32768
-    browser=(raw[:8]+b'FM-1 FILE BROWSER\0THEN PRESS OCT+').ljust(128,b'\0')
+    browser=(raw[:8]+b'FM-1 FILE BROWSER\0THEN PRESS OCT+\0NO BACKUP WRITTEN\0OCT- SLOT PREVIEW').ljust(128,b'\0')
     data=wrap_app(browser if tag==1 else raw,model)
     if tag==1:
         browser_symbols=symbols.copy()

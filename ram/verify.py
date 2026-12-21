@@ -32,7 +32,8 @@ def validate(data,board,symbols,profile="normal"):
     require(('friendly_capacity' in symbols)==(profile in ("detect","fat")),"unexpected capacity linkage")
     if host:
         require(b"FM-1 FILE BROWSER" in data and b"THEN PRESS OCT+" in data,"wrong browser")
-        for key in ("fm1_catalog","probe_run","inspect_stream"):
+        require(b"NO BACKUP WRITTEN" in data and b"OCT- SLOT PREVIEW" in data,"missing slot preview")
+        for key in ("friendly_slot_sector","fm1_catalog","probe_run","inspect_stream"):
             require(key in symbols,"missing browser function: "+key)
         for name in symbols:
             require(not any(x in name for x in ("write_sectors","flash_erase","flash_program",

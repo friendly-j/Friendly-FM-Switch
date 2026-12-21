@@ -5,7 +5,11 @@
 #define PROBE_SIZE 32768u
 enum result { OK_PROBE, NO_DRIVE, BAD_MEDIA, IO_FAIL, BAD_FAT, NOT_FOUND, BAD_CHAIN, BAD_LENGTH, BAD_DATA, HUB_ERROR, TIMEOUT };
 typedef int (*sector_reader)(uint32_t, uint8_t *);
+#ifdef RAM_BROWSER
+#define MAX_FILES 16
+#else
 #define MAX_FILES 8
+#endif
 struct candidate {
     uint32_t cluster, size;
     char name[61], identity[21];

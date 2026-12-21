@@ -6,6 +6,7 @@
 #include "diagnostic.inc"
 #define HOST_TEST
 #include "session.c"
+int friendly_slot_sector(unsigned i,uint8_t *p){(void)i;(void)p;assert(0);return -1;}
 static unsigned ticks;
 static char rows[15][21];
 void friendly_line(unsigned row,uint16_t color,const char *s,unsigned n){

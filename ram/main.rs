@@ -80,3 +80,14 @@ fn main(mhz:u32) -> i32 {
     board::board_restore();
     result
 }
+
+#[cfg(friendly_browser)]
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn friendly_slot_sector(sector: u32, dest: *mut u8) -> i32 {
+    if !(4..255).contains(&sector) || dest.is_null() || (dest as usize & 3) != 0 {
+        return -1;
+    }
+    // Only the FM-1 browser links this. C supplies its exclusive aligned scratch.
+    let buf = unsafe {core::slice::from_raw_parts_mut(dest,4096)};
+    if platform::read(sector*4096,buf) { 0 } else { -1 }
+}

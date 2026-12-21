@@ -3,7 +3,8 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 mkdir -p build
 flags=(-std=c11 -Wall -Wextra -Werror -I. -fsanitize=address,undefined)
-cc "${flags[@]}" ram/test.c library.c -o build/session-test
+python3 slotcheck.py
+cc "${flags[@]}" -DRAM_BROWSER ram/test.c library.c -o build/session-test
 cc "${flags[@]}" -DSMK_PREVIEW ram/test.c -o build/smk-test
 build/session-test
 build/smk-test
