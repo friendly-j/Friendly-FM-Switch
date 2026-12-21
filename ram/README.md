@@ -126,3 +126,24 @@ A valid file may differ after normal use. The screen reports the number of
 differing sectors and the first sector in hexadecimal. This check neither
 writes nor runs the snapshot and cannot certify a restore. Disconnect the
 splitter when USB OFF - UNPLUG appears. REC exits or wait 60 seconds.
+
+## Separate FM-1 USB write trial
+
+Only friendlytrial.app has this test. It can change a USB disk. Use a backed-up
+test drive with no irreplaceable data. The filesystem checks do not prove
+absence of cross-linked files on corrupt media. No internal flash writer
+is intended. The browser and friendlyfat.app remain read-only.
+
+With the drive mounted on macOS, python3 ram/trial_file.py prepare /Volumes/NAME
+creates MBOOT/WRITE19.BIN exclusively. Eject normally. The RAM trial requires
+the existing PROBE.BIN, 512-byte sectors, 32 KiB clusters, mirrored FATs,
+root cluster 2 and single-cluster root and MBOOT directories. Incompatible
+layouts should be inspected offline. Do not reformat to clear an error.
+
+On battery, disconnect the Mac first, attach the powered drive, tap OCT+
+and hold PLAY for one second. This only begins inspection. At WRITE 512 BYTES?
+REC cancels, or release all keys and hold OCT- for two seconds to authorise
+one block in the disposable file. Leave power connected until USB HOST OFF.
+After a write or sync failure the outcome is uncertain. Do not retry.
+Remount on the Mac and run python3 ram/trial_file.py verify /Volumes/NAME
+to check persistence. No automatic retries or changes to directory entries.

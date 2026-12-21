@@ -24,3 +24,5 @@ raw[4*4096]=7
 raw[255*4096-1]=9
 sys.stdout.buffer.write(make_slot(raw,1,0x856014))
 PY
+cc "${flags[@]}" ram/trial_test.c ram/trial_target.c -o build/trial-test
+build/trial-test

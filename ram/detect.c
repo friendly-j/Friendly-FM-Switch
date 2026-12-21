@@ -27,7 +27,10 @@ static int detect(uint32_t *blocks){
 #endif
 int friendly_session(uint32_t id){
     if(id!=0x856014 && id!=0xb36014)return 33;
-#ifdef FAT_TRIAL
+#ifdef USB_TRIAL
+    LINE(0,"FM-1 USB WRITE TEST");
+    LINE(2,"WRITE19.BIN ONLY");
+#elif defined(FAT_TRIAL)
     LINE(0,"FM-1 FAT32 TEST");
     LINE(2,"READ ONLY PROBE.BIN");
 #else
@@ -61,7 +64,9 @@ int friendly_session(uint32_t id){
         int result=detect(&blocks);
         LINE(3,"USB HOST OFF");
         if(!result){
-#ifdef FAT_TRIAL
+#ifdef USB_TRIAL
+            LINE(5,"USB TEST OK");
+#elif defined(FAT_TRIAL)
             LINE(5,"FAT32 READ OK");
 #else
             LINE(5,"DRIVE DETECTED");
@@ -73,7 +78,9 @@ int friendly_session(uint32_t id){
         }else if(result==TIMEOUT)LINE(5,"USB TIMEOUT");
         else if(result==HUB_ERROR)LINE(5,"USB HOST ERROR");
         else if(result==41){LINE(4,"");LINE(5,"TIMER ERROR");}
-#ifdef FAT_TRIAL
+#ifdef USB_TRIAL
+        else LINE(5,"USB TEST STOPPED");
+#elif defined(FAT_TRIAL)
         else if(blocks && result!=BAD_MEDIA)LINE(5,"FILE CHECK FAILED");
         else LINE(5,"CHECK MEDIA");
 #else

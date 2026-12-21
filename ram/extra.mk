@@ -12,6 +12,9 @@ build/any/friendlystart.elf: build/bridge/startup.o
 friendlydetect_CFG := --cfg friendly_detect
 $(eval $(call APP_template,friendlydetect,any))
 build/any/friendlydetect.elf: build/bridge/detect.o build/bridge/capacity.o
+friendlytrial_CFG := --cfg friendly_detect
+$(eval $(call APP_template,friendlytrial,any))
+build/any/friendlytrial.elf: build/bridge/trial_session.o build/bridge/trial_host.o build/bridge/trial_target.o
 friendlyfat_CFG := --cfg friendly_detect
 $(eval $(call APP_template,friendlyfat,any))
 build/any/friendlyfat.elf: build/bridge/fat_session.o build/bridge/fat_host.o build/bridge/fat_probe.o

@@ -21,7 +21,20 @@ def validate(data,board,symbols,profile="normal"):
             <symbols['__exception_stack_top']<=symbols['__main_stack_bottom']
             <symbols['__main_stack_top']<=symbols['__ram_end']<=0x1c7f000,"RAM overlap")
     require(symbols['__main_stack_top']-symbols['__main_stack_bottom']>=16384,"stack size")
-    require(profile in ("normal","startup","detect","fat"),"unknown profile")
+    require(profile in ("normal","startup","detect","fat","trial"),"unknown profile")
+    require(("friendly_usb_trial" in symbols)==(profile=="trial"),"unexpected USB trial linkage")
+    if profile=="trial":
+        require(board==1 and b"FM-1 USB WRITE TEST" in data and b"WRITE19.BIN ONLY" in data
+                and b"HOLD OCT- 2 SEC" in data,"wrong USB trial")
+        for key in ("trial_target","trial_read","probe_run"):
+            require(key in symbols,"missing USB trial check: "+key)
+        for name in symbols:
+            require(not any(x in name for x in ("write_sectors","flash_erase","flash_program",
+                "flash_write","fl_erase","fl_prog","boot_disk_main","fm1_catalog","friendly_slot_sector",
+                "package_scan","inspect_stream")), "unexpected trial driver: "+name)
+        scratch=symbols.get("trial_scratch",0)
+        require(scratch%4==0 and symbols["__bss_start"]<=scratch and scratch+32768<=symbols["__bss_end"],
+                "trial buffer outside RAM")
     if profile=="startup":
         require(board==1 and b"FM-1 STARTUP TEST" in data,"wrong startup image")
         for name in symbols:
@@ -29,7 +42,7 @@ def validate(data,board,symbols,profile="normal"):
                     "probe_run", "flash_erase", "flash_program", "flash_write")), "unexpected driver: "+name)
     host=board==1 and profile=="normal"
     require(('friendly_fm1_usb' in symbols)==host,"unexpected host linkage")
-    require(('friendly_capacity' in symbols)==(profile in ("detect","fat")),"unexpected capacity linkage")
+    require(('friendly_capacity' in symbols)==(profile in ("detect","fat","trial")),"unexpected capacity linkage")
     if host:
         require(b"FM-1 FILE BROWSER" in data and b"THEN PRESS OCT+" in data,"wrong browser")
         require(b"NO BACKUP WRITTEN" in data and b"OCT- SLOT PREVIEW" in data,"missing slot preview")
@@ -55,11 +68,11 @@ def validate(data,board,symbols,profile="normal"):
         scratch=symbols.get("fat_scratch",0)
         require(scratch%4==0 and symbols["__bss_start"]<=scratch and scratch+32768<=symbols["__bss_end"],
                 "probe buffer outside RAM")
-    if host or profile in ("detect","fat"):
+    if host or profile in ("detect","fat","trial"):
         buf=symbols.get('usb_enum_buf',0)
         require(buf%4==0 and symbols['__bss_start']<=buf and buf+256<=symbols['__bss_end'],
                 "USB enumeration buffer outside aligned, cleared RAM")
-        if host or profile=="fat":
+        if host or profile in ("fat","trial"):
             require(buf+256<=scratch or scratch+32768<=buf,"USB buffer overlaps probe")
     else:
         require('usb_enum_buf' not in symbols,"unexpected USB buffer")
