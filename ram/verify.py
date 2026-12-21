@@ -26,6 +26,7 @@ def validate(data,board,symbols,profile="normal"):
     if profile=="trial":
         require(board==1 and b"FM-1 USB WRITE TEST" in data and b"WRITE20.BIN ONLY" in data
                 and b"SYNC PRECHECK FAILED" in data and b"WRITE 4096 BYTES?" in data
+                and b"NO SYNC - TEST ONLY" in data and b"VERIFY ON MAC" in data
                 and b"HOLD OCT- 2 SEC" in data,"wrong USB trial")
         for key in ("trial_target","trial_read","probe_run"):
             require(key in symbols,"missing USB trial check: "+key)

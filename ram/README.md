@@ -141,15 +141,21 @@ root cluster 2 and single-cluster root and MBOOT directories. Incompatible
 layouts should be inspected offline. Do not reformat to clear an error.
 
 On battery, disconnect the Mac first, attach the powered drive, tap OCT+
-and hold PLAY for one second. This starts inspection and a cache sync before any write. A failed precheck
-ends the run without writing. Record the status and any SENSE line (hex
-key, ASC and ASCQ). No sense request follows a USB transport error.
-At WRITE 4096 BYTES?
-REC cancels, or release all keys and hold OCT- for two seconds to authorise
-eight consecutive 512-byte blocks in the disposable file. The prompt
-expires after approximately 60 seconds. The trial requests another sync
-before reading all eight blocks. A failed final sync leaves persistence
-unconfirmed even when the first sync succeeded. Leave power connected until USB HOST OFF.
-After a write or sync failure the outcome is uncertain. Do not retry.
-Remount on the Mac and run python3 ram/trial_file.py verify /Volumes/NAME
-to check persistence. No automatic retries or changes to directory entries.
+and hold PLAY for one second. The trial checks the file and tests cache sync.
+Only a current 05 20 00 response to that precheck allows the disposable
+file test without sync. The prompt then says NO SYNC - TEST ONLY. Other
+precheck errors stop before writing. Deferred errors never enable this mode.
+
+At WRITE 4096 BYTES? press REC to cancel or release all keys and hold
+OCT- for two seconds to authorise eight blocks in WRITE20.BIN. The prompt
+expires after about 60 seconds. The trial checks the file again before
+writing. Drives that accepted sync must pass a final sync. For the specific
+unsupported command response, the trial waits five seconds before reading
+all eight blocks back. A delay cannot guarantee persistence. READBACK ONLY
+requires a separate check after disconnecting drive power. Never use this
+exception for firmware backups or restore operations.
+
+Leave power connected until USB HOST OFF. Do not retry a failed write.
+Disconnect the thumb drive from the powered splitter, remount directly on
+the Mac and run python3 ram/trial_file.py verify /Volumes/NAME to compare
+all 4096 bytes. No automatic retries or changes to directory entries.

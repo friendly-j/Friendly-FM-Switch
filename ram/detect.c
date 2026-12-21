@@ -1,5 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 #include "probe.h"
+#ifdef USB_TRIAL
+#include "trial_pattern.h"
+#endif
 extern int friendly_tick(void);
 extern void friendly_line(unsigned,uint16_t,const char *,unsigned);
 extern int friendly_capacity(uint32_t (*now)(void),uint32_t *);
@@ -79,6 +82,7 @@ int friendly_session(uint32_t id){
         else if(result==HUB_ERROR)LINE(5,"USB HOST ERROR");
         else if(result==41){LINE(4,"");LINE(5,"TIMER ERROR");}
 #ifdef USB_TRIAL
+        else if(result==TRIAL_MAC_PENDING)LINE(5,"READBACK ONLY");
         else LINE(5,"USB TEST STOPPED");
 #elif defined(FAT_TRIAL)
         else if(blocks && result!=BAD_MEDIA)LINE(5,"FILE CHECK FAILED");

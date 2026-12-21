@@ -42,16 +42,18 @@ static int trial_command(uint8_t op,uint32_t lba,uint8_t *block){
     if(op==3 && (block[0]&127)<0x72 && residue>4)return BOT_DATA;
     return 0;
 }
-static unsigned sync_error,have_sense;
+static unsigned sync_error,have_sense,current_sense;
 static uint8_t sense_code[3];
 static int trial_sync(void){
     fm1_wdt_feed();
     sync_error=trial_command(0x35,0,0);
-    have_sense=0;
+    current_sense=have_sense=0;
     if(sync_error==BOT_REJECT){
         uint8_t s[18]={0};
         if(!trial_command(3,0,s)){
             unsigned type=s[0]&127;
+            // Deferred errors do not describe the command just sent.
+            current_sense=(type==0x70 && s[2]==5) || (s[0]==0x72 && s[1]==5);
             if((type==0x70 || type==0x71) && s[7]>=6){
                 sense_code[0]=s[2]&15;sense_code[1]=s[12];sense_code[2]=s[13];have_sense=1;
             }else if(type==0x72 || type==0x73){
@@ -60,6 +62,10 @@ static int trial_sync(void){
         }
     }
     return sync_error!=0;
+}
+static int unsupported_sync(void){
+    return sync_error==BOT_REJECT && current_sense && have_sense &&
+           sense_code[0]==5 && sense_code[1]==0x20 && sense_code[2]==0;
 }
 static void sync_detail(void){
     static const char *const names[]={"OK","DISCONNECTED","COMMAND SEND","DATA ERROR",

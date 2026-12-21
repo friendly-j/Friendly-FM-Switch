@@ -16,7 +16,8 @@ static int prepare_trial(uint32_t blocks,uint32_t *target){
     int r=probe_run(&trial_volume,trial_read,blocks,trial_scratch);
     return r?r:trial_target(&trial_volume,target);
 }
-static int confirm_trial(void){
+static int confirm_trial(int compat){
+    if(compat)usb_text(3,"NO SYNC - TEST ONLY");
     usb_text(4,"WRITE20.BIN READY");
     usb_text(5,"WRITE 4096 BYTES?");
     usb_text(6,"RELEASE ALL KEYS");
@@ -38,8 +39,9 @@ int friendly_usb_trial(uint32_t blocks){
     int r=prepare_trial(blocks,&first);
     if(r)return r;
     usb_text(4,"TESTING USB SYNC");
-    if(trial_sync())return SYNC_PRECHECK;
-    if(!confirm_trial())return CANCEL_WRITE;
+    int compat=trial_sync();
+    if(compat && !unsupported_sync())return SYNC_PRECHECK;
+    if(!confirm_trial(compat))return CANCEL_WRITE;
     for(unsigned i=4;i<=8;i++)usb_text(i,"");
     usb_text(4,"RECHECKING FILE");
     r=prepare_trial(blocks,&second);
@@ -52,18 +54,33 @@ int friendly_usb_trial(uint32_t blocks){
         for(unsigned i=0;i<512;i++)trial_scratch[i]=trial_seed(j,i)^255;
         if(trial_command(0x2a,second+j,trial_scratch))return WRITE_UNKNOWN;
     }
-    if(trial_sync())return SYNC_FAILED;
+    if(compat){
+        // Allow settling time, then verify the live data. Only the Mac can
+        // check persistence after removal of power from the drive.
+        usb_text(5,"WAIT 5 SEC");
+        for(unsigned i=0;i<500;i++){
+            fm1_wdt_feed();
+            if(!usb_host_connected())return VERIFY_FAILED;
+            fm1_delay_ms(10);
+        }
+    }else if(trial_sync())return SYNC_FAILED;
     for(unsigned j=0;j<TRIAL_BLOCKS;j++){
         fm1_wdt_feed();
         if(trial_command(0x28,second+j,trial_scratch))return VERIFY_FAILED;
         for(unsigned i=0;i<512;i++)
             if((unsigned)trial_scratch[i]+trial_seed(j,i)!=255)return VERIFY_FAILED;
     }
-    return 0;
+    return compat?TRIAL_MAC_PENDING:0;
 }
 static void trial_result(int r){
     for(unsigned i=4;i<=8;i++)usb_text(i,"");
     usb_text(4,"WRITE20.BIN");
+    if(r==TRIAL_MAC_PENDING){
+        usb_text(6,"4096 BYTES MATCH");
+        usb_text(7,"NO CACHE SYNC");
+        usb_text(8,"VERIFY ON MAC");
+        return;
+    }
     usb_text(7,r>=WRITE_UNKNOWN && r<=VERIFY_FAILED?"CHECK FILE ON MAC":r?"NO WRITE SENT":"4096 BYTES VERIFIED");
     if(r==SYNC_PRECHECK || r==SYNC_FAILED){
         usb_text(4,r==SYNC_PRECHECK?"SYNC PRECHECK FAILED":"FINAL SYNC FAILED");
