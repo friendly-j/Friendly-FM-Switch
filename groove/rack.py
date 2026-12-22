@@ -173,3 +173,15 @@ sub('ui_graph.c','uint16_t bg=active?T_THEME:T_SURF,fg=active?T_INK:T_TEXT;','ui
 sub('ui_graph.c','active?T_INK:T_ACCENT);','active?0:T_ACCENT);')
 sub('fx.c','y <<= 4;                                        /* (x16:', 'y *= 16; /* (x16:')
 sub('fx.c','((x << 8) - s->hp)', '(x * 256 - s->hp)')
+# Keep the board's 8 KiB pool margin. The slightly shorter delay line must
+# wrap explicitly and divide evenly into the 32 background clear blocks.
+f='fx.c'
+sub(f,'65536u           /* 1.49 s: 1/4 at 40 BPM fits */','63232u           /* 1.434 s, reserving 4608 bytes for the rack */')
+sub(f,'the same 128 KiB, 1.49 s each','the same buffer, 1.434 s each')
+sub(f,'(fx.dly_w - dl) & (DLY_LEN - 1u)','fx.dly_w + (fx.dly_w<dl?DLY_LEN:0u) - dl')
+sub(f,'fx.dly_w & (DLY_LEN - 1u)','fx.dly_w')
+sub(f,'fx.dly_w++;\n        wet[i] += mulq15(x << 1, dmix);','if(++fx.dly_w==DLY_LEN)fx.dly_w=0;\n        wet[i] += mulq15(x * 2, dmix);')
+sub(f,'uint32_t w = fx.dly_w & (DLY_HALF - 1u), r = (fx.dly_w - dl) & (DLY_HALF - 1u);','uint32_t w=fx.dly_w, r=w+(w<dl?DLY_HALF:0u)-dl;')
+sub(f,'fx.dly_w++;','if(++fx.dly_w==DLY_HALF)fx.dly_w=0;')
+sub(f,'fx.dmode = (uint8_t)want;', 'fx.dly_w=0;fx.dmode = (uint8_t)want;')
+sub(f,'#define DLY_NCLR 32u','#define DLY_NCLR 32u\n_Static_assert(DLY_LEN % DLY_NCLR == 0,"whole delay clear blocks");')

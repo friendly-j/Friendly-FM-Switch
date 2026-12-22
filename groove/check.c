@@ -111,6 +111,22 @@ static void stage_test(const char *board){
         }
     }
     TSEL->p[P_SSWING]=0;song.g[G_BPM]=120;
+    for(int mode=0;mode<3;mode++){
+        song.g[G_BPM]=1;
+        fx.dclr=1;for(int k=0;k<DLY_NCLR;k++)dly_clear(mode);
+        assert(fx.dly_w==0 && !fx.dclr);
+        unsigned size=mode==DM_MONO?DLY_LEN:DLY_HALF;
+        unsigned delay=delay_samples()/(mode==DM_MONO?1:2);
+        fx.dly_w=size-4;
+        dly_buf[size-4-delay+(delay>size-4?size:0)]=12000;
+        int32_t in[CTL]={0},out[CTL]={0},side[CTL]={0};
+        if(mode==DM_MONO)dly_mono(in,out,CTL,0,8192,8192);
+        else dly_stereo(in,in,out,side,0,8192,8192);
+        assert(out[0]>0 && fx.dly_w==(mode==DM_MONO?CTL:HL_NC)-4);
+    }
+    fx.dclr=1;for(int k=0;k<DLY_NCLR;k++)dly_clear(DM_MONO);
+    song.g[G_BPM]=120;
+    puts("PASS mono, stereo and ping delay wrap and reset");
     puts("PASS 1 BPM clock and 240 tempos x 10 divisions");
     press(B_SCL);assert(cur_page()->graph==GR_CHORD);dial(EN_SELECT,1);assert(cur_page()->graph==GR_SCALE);
     press(B_HOME);press(B_ARP);assert(cur_page()->graph==GR_ARP);
@@ -141,6 +157,13 @@ static void stage_test(const char *board){
     for(int i=0;i<3;i++)trk_note_on(TSEL,60+(int[]){0,4,7}[i],99);
     int32_t buf[CTL*2];for(int i=0;i<480;i++){mix_block(buf,CTL);for(int j=0;j<CTL;j++)scope_buf[scope_w++ & (SCOPE_N-1)]=(buf[j*2]+buf[j*2+1])>>1;}
     frames(1400);capture(board,"notes");press(B_HOME);
+    for(int j=0;j<4;j++){
+        TSEL->p[pg1[j]]=34+j*8;
+        rack_knob[2][j]=j==2?-56:77;
+    }
+    for(int i=0;i<200;i++)mix_block(buf,CTL);
+    assert(rack[2].pw && rack[2].shared.w && rack[2].cw && rack[2].fw && !rack[0].running);
+    puts("PASS concurrent FX 1 and 2 on selected track");
     track_select(0);TSEL->p[P_SLEN]=16;
     seq_start();seq_tick(TSEL,CTL);dial(EN_K3,1);
     seq_tick(TSEL,div_samples(2));assert(TSEL->p[P_SLEN]==17);
@@ -173,6 +196,11 @@ int main(int argc,char **argv){
     track_select(4);
     for(unsigned i=0;i<NTRK;i++)for(unsigned j=i%4;j<16;j+=i+2)trk[i].step[j].hit=1;
     ui.force=1;frames(1200);capture(argv[1],"contrast");
+    const char *themes[]={"blue","mint","lilac","nuit","clair","skiff"};
+    for(int i=1;i<6;i++){
+        menu_put(MI_COLOR,i);ui.force=1;frames(1200);capture(argv[1],themes[i]);
+    }
+    menu_put(MI_COLOR,0);
     ui.menu=1;ui.menu_sel=MI_COLOR;ui.force=1;frame();capture(argv[1],"palette");
     ui.menu=0;
     for(unsigned i=0;i<NTRK;i++)for(unsigned j=0;j<16;j++)trk[i].step[j].hit=0;

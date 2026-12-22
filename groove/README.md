@@ -24,11 +24,17 @@ Hold HOME for Shift on the FM-1. On the Pro you can use KNOB BANK. K1 to K4 run 
 | Choose LIVE favourites | In the browser turn K3 clockwise to add the current sound or anticlockwise to remove it. K4 clockwise limits LIVE browsing to favourites. Turn back to see everything. The filter lasts for this session. ADVANCED always has access to the full library. |
 | Reset a parameter | Hold Shift and turn its knob on FX, ARP, SEL, LFO, envelope, drum, global tempo/swing or engine edit pages. On HOME this works for swing, volume and pan. |
 | Undo edits to a sound | In the browser hold Shift and turn K1. This reloads the current factory or saved user preset immediately, discarding unsaved sound edits. |
-| Select a track effect | On FX page 2 turn K1 for Phaser, K2 for Flanger, K3 for Filter or K4 for Bitcrusher. The four choices share one insert per track. Turning a knob selects that effect and adjusts its mix. Turn down to zero or Shift-turn the active knob to switch it off. |
+| Stack effects | On FX page 2 turn K1 for Phaser, K2 for Flanger, K3 for Filter and K4 for Crush. All four work together with page 1. Shift-turn any knob to bypass just that effect. |
 | Check notes | Tap HOME from the overview. The waveform view labels sounding notes by octave and highlights keys across one octave for the selected track. |
 | Chords, scale and arpeggiator | SEL opens chords first and scale second. Both ARP pages are accessible in LIVE. |
 
-At 1 BPM a quarter note takes 60 seconds and a straight sixteenth takes 15 seconds. External MIDI clock and tap detection retain their original limits. Long synced delays are limited by the existing audio buffer.
+### Stacking effects
+
+Page 1 controls Drive, Chorus, Delay and Reverb. Turn SELECT to FX page 2. The four meters show independent amounts for the selected track. Start with Phaser at 30%, Flanger at 20% and Crush at 65%. Turn Filter left to soften the top end or right to thin out the bass. Centre is dry for the filter. Crush adds drive and reduces both bit depth and sample rate as you turn it up.
+
+The signal runs through Drive → Phaser → Flanger → Crush → Filter → the existing ADVANCED insert. The chorus, delay and reverb sends receive the processed sound. Projects save these four new amounts per track. A previous build's single effect may still be active under ADVANCED → FX → INSERT. Set that insert to OFF for a clean comparison. Back up projects before testing. Running all effects on many tracks increases processor load, which has only been tested in simulation.
+
+At 1 BPM a quarter note takes 60 seconds and a straight sixteenth takes 15 seconds. External MIDI clock and tap detection retain their original limits. Maximum delay is now 1.434 seconds, about 52 ms shorter than before. This frees 4,608 bytes for independent effects while preserving the 8 KiB pool reserve.
 
 ## Live Room variations
 
@@ -51,7 +57,18 @@ These use the existing shared reverb. Rock Arena does not change the project's g
 
 ![Palette menu](fm1-palette.png)
 
-Under DISPLAY → PALETTE choose BLUE / RED (default), MINT / PLUM or LILAC / RUST. The first colour highlights LIVE and the second highlights ADVANCED. These replace the three previous built-in palettes. If you saved Dark Contrast, reselect BLUE / RED for the default pair.
+Under DISPLAY → PALETTE choose BLUE / RED (default), MINT / PLUM or LILAC / RUST. Both colours are visible. LIVE uses the first for values and the second for accents such as the mode underline. ADVANCED swaps them. NUIT, CLAIR and DARK CONTRAST keep their original background in both modes. All six use the same eight Skiff track colours. The browser highlights your selected preset in its track colour.
+
+| Blue / Red | Mint / Plum | Lilac / Rust |
+| --- | --- | --- |
+| ![Blue and red](fm1-contrast.png) | ![Mint and plum](fm1-mint.png) | ![Lilac and rust](fm1-lilac.png) |
+
+| Nuit | Clair | Dark Contrast |
+| --- | --- | --- |
+| ![Nuit](fm1-nuit.png) | ![Clair](fm1-clair.png) | ![Dark Contrast](fm1-skiff.png) |
+
+![Preset browser](fm1-drums.png)
+
 For an acoustic kit, select DRUMS → STUDIO DRY. Both boards use eight built-in [Virtuosity Drums recordings](https://github.com/lelacnoir-lab/Sillage/blob/c8c65afbbe1fd0b159a6b2cebef59c7569a4928b/assets/studio-dry/ATTRIBUTION.md). The third sound is a flam and the last is ride bell.
 
 Optional Live Room uses eight other CC0 takes from the [same session](https://github.com/sfzinstruments/virtuosity_drums/tree/9f04cf9a734527edfbb0a4eee1f674e45bbf71bc). Download LiveRoom-acoustic-kit from Actions and listen to Preview.wav. It includes WAVs, a user bank, source credits and transfer instructions. Use an empty USR slot only. Hardware upload remains untested. To regenerate on Linux with SoX and FLAC support, run python3 ../groove/livekit.py inside the pinned Sillage checkout.
