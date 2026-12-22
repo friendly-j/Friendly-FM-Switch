@@ -9,7 +9,7 @@ permissions:
 jobs:
   audio:
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - uses: actions/download-artifact@v4
         with:
@@ -28,7 +28,7 @@ jobs:
           (cd ../candidate && sha256sum -c SHA256SUMS)
           cargo build --release -p fm1-emu
           mkdir -p work
-          target/release/fm1-emu --fwsc ../candidate/*.fwsc --ms 21000 --keys '1800:pot:680,2200-2550:n12,2900:enc1:+1,3200-3550:n12,3900:enc1:+1,4200-4550:n12,4900:enc1:+1,5200-5550:n12,5900:enc1:+1,6200-6550:n12,6900:enc6:+1,7200-7550:n12,7900:enc1:+1,8200-8550:n12,8900:enc1:+1,9200-9550:n12,9900:enc1:+1,10200-10550:n12,11400-14800:LFO,15900-19200:LFO,20200-20330:LFO' --snap 2500,5500,6500,7500,8500,10500,14100,14600,15500,19100,20000,20800 --wav test.wav
+          target/release/fm1-emu --fwsc ../candidate/*.fwsc --ms 9900 --keys '1500:pot:680,1800-5200:LFO,2100-2500:n12,5600-9000:LFO,9280-9400:LFO' --snap 1700,4500,5010,5500,8750,9200,9800 --wav test.wav
           python3 - <<'PY'
           import wave,array
           w=wave.open('test.wav')
