@@ -23,8 +23,8 @@ sub('ui_draw.c','if(!ui.home&&!ui.menu&&!ui.confirm&&!ui.layer&&chain_simple_mod
 sub('ui_home.c','dark=settings.palette==2 && !ux_cpal','dark=!ux_cpal')
 sub('ui_home.c','bg=sel?(dark?T_TEXT:col):dark?T_SURF:T_BG','bg=sel?col:dark?T_SURF:T_BG')
 sub('ui_home.c',':0x31a6',':ux_mix(T_SURF,T_TEXT,16)')
-change('ui_blocks.c','    const uint16_t bg=RGB(5,12,22);','\n}', '''    cv_rect(x-2,3,text_w(&AF_S,name)+4,17,T_THEME);
-    return cv_text_on(x,HEAD_SY,&AF_S,name,T_INK,T_THEME);''')
+change('ui_blocks.c','    const uint16_t bg=RGB(5,12,22);','\n}', '''    cv_rect(x-2,19,text_w(&AF_S,name)+4,2,T_THEME);
+    return cv_text_on(x,HEAD_SY,&AF_S,name,T_TEXT,T_BG);''')
 sub('ui_draw.c','cv_icon_mid(bx, H_HEAD / 2, 24, batt_icon(lvl), 0xf986, T_BG);','''uint16_t back=ux.light?0x4208:T_BG;
     if(ux.light)cv_rect(bx,4,24,16,back);
     cv_icon_mid(bx,H_HEAD/2,24,batt_icon(lvl),0xffff,back);''')
@@ -41,7 +41,7 @@ change('ui_draw.c','    static const uint8_t bars[]={10','    cv_blit(0,28);',''
     }
     for(int d=-1;d<=1;d+=2){
         cv_rrect(112+d*57,53,16,38,6,blue,bg);
-        cv_line_t(120+d*47,54,120+d*47,89,0xffff,4);
+        cv_rect(120+d*47-2,54,5,35,0xffff);
         for(int y=0;y<37;y++){
             int w=y*32/37;
             cv_rect(120+d*38-(d>0?w:0),20+y,w+1,1,0xffff);
@@ -51,9 +51,14 @@ change('ui_draw.c','    static const uint8_t bars[]={10','    cv_blit(0,28);',''
             }
         }
     }
-    cv_rrect(79,42,82,64,26,0xffff,bg);
+    for(int j=0;j<65;j++){
+        int y=j-32,w=40-y*y/106;
+        if(j>52)w-=(j-52)*(j-52)/6;
+        cv_rect(120-w,41+j,2*w+1,1,0xffff);
+    }
     for(int d=-1;d<=1;d+=2){
-        cv_rrect(116+d*19,61,8,14,3,bg,0xffff);
+        cv_rect(115+d*19,61,10,14,bg);
+        cv_rect(117+d*19,63,3,4,blue);
         for(int j=0;j<2;j++)cv_line_t(120+d*25,80+j*6,120+d*43,78+j*10,bg,2);
         cv_line_t(120,82,120+d*6,87,bg,2);
         cv_line_t(120+d*6,87,120+d*11,83,bg,2);
@@ -296,3 +301,9 @@ sub('bank.c','        if (!lists.song && !automatic)','''        if(groove_total
 sub('ui_input.c','if(pg->graph==GR_STEPS && slot<=1u){','''if(pg->graph==GR_STEPS && slot<=1u){
         if(groove_total[song.sel]){ui_message("USE HOME STEPS");return;}''')
 sub('ui_input.c','if ((pressed >> panel.btn[B_OCTDN]) & 1u) { groove_length(); return; }','if ((pressed >> panel.btn[B_OCTDN]) & 1u) { if(!transport_busy())groove_length();return; }')
+sub('fx.c','>> sh) << sh;', '>> sh) * (1 << sh);')
+# Multiplication gives defined C semantics for signed audio samples.
+every('eng_analog.c','s = y << 1;', 's = y * 2;')
+for value in ('fx.cho_y','yl','yr','cho_read(cho_sweep(0u, fx.cho_ph, depth))'):
+    every('fx.c',value+' << 1',value+' * 2')
+sub('fm6_core.c','fm6_sin((int32_t)(l->phase >> 8)) << 8','fm6_sin((int32_t)(l->phase >> 8)) * 256')

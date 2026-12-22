@@ -52,8 +52,69 @@ static void mode_test(const char *board){
     frames(1600);puts("PASS long LFO, tap, momentary edits, HOME and mode continuity");
 }
 
+static void groove_shift_dial(int role,int steps){
+    unsigned b=1u<<panel.btn[B_HOME];
+    fm1_in.buttons|=b;host_pressed|=b;frame();dial(role,steps);
+    fm1_in.buttons&=~b;frame();assert(!ui.menu);
+}
+static void stage_test(const char *board){
+    ui_power_on();frame();ui_prefs&=~PREF_BPM_LOCK;
+    song.g[G_BPM]=2;dial(EN_SELECT,-1);dial(EN_SELECT,-1);
+    assert(song.g[G_BPM]==1 && beat_samples()==60*FS && div_samples(2)==15*FS);
+    TSEL->p[P_SDIV]=2;TSEL->p[P_SLEN]=16;TSEL->p[P_SSWING]=0;song.g[G_SWING]=0;
+    seq_start();seq_tick(TSEL,CTL);assert(!TSEL->seq_idx);
+    for(unsigned i=0;i<60u*FS;i+=CTL){
+        seq_tick(TSEL,CTL);
+        assert(TSEL->seq_idx==(i+CTL)/(FS*15));
+    }
+    seq_stop();frame();
+    for(int bpm=1;bpm<=240;bpm++){
+        song.g[G_BPM]=bpm;TSEL->p[P_SSWING]=100;
+        for(int d=0;d<10;d++){
+            uint32_t p=div_samples(d),l=step_samples(TSEL,p,0);
+            assert(l==p+(uint64_t)p*100/250 && l+step_samples(TSEL,p,1)==2*p);
+            assert(groove_gate(l,127)==(uint64_t)l*127/128);
+        }
+    }
+    TSEL->p[P_SSWING]=0;song.g[G_BPM]=120;
+    puts("PASS 1 BPM clock and 240 tempos x 10 divisions");
+    press(B_SCL);assert(cur_page()->graph==GR_CHORD);dial(EN_SELECT,1);assert(cur_page()->graph==GR_SCALE);
+    press(B_HOME);press(B_ARP);assert(cur_page()->graph==GR_ARP);
+    dial(EN_SELECT,1);assert(cur_page()->graph==GR_ARP2);
+    press(B_HOME);press(B_FX);assert(cur_page()->graph==GR_FX);
+    dial(EN_SELECT,1);assert(groove_quick(cur_page()));
+    for(int i=0;i<4;i++){
+        dial(EN_K1+i,12);assert(TSEL->p[P_ITYPE]==groove_fx[i]);
+        if(!i)capture(board,"fx2");
+        groove_shift_dial(EN_K1+i,1);assert(!TSEL->p[P_ITYPE]);
+    }
+    press(B_HOME);groove_shift_dial(EN_PRESET,1);assert(cur_page()->graph==GR_BROWSE && list_mode()==1);
+    dial(EN_K3,1);assert(preset_favorite());dial(EN_K4,1);assert(groove_favs && list_mode()==1);
+    dial(EN_K1,1);assert(list_mode()==1);
+    int base=TSEL->p[P_ATK];TSEL->p[P_ATK]=117;groove_shift_dial(EN_K1,1);
+    assert(TSEL->p[P_ATK]==base);
+    dial(EN_K4,-1);assert(!groove_favs);press(B_HOME);
+    puts("PASS chord, scale, arp 2, quick FX, resets, category and favourites");
+    track_select(2);host_preset(TSEL,0,1);press(B_HOME);
+    for(int i=0;i<3;i++)trk_note_on(TSEL,60+(int[]){0,4,7}[i],99);
+    int32_t buf[CTL*2];for(int i=0;i<480;i++){mix_block(buf,CTL);for(int j=0;j<CTL;j++)scope_buf[scope_w++ & (SCOPE_N-1)]=(buf[j*2]+buf[j*2+1])>>1;}
+    frames(1400);capture(board,"notes");press(B_HOME);
+    track_select(0);TSEL->p[P_SLEN]=16;
+    seq_start();seq_tick(TSEL,CTL);dial(EN_K3,1);
+    seq_tick(TSEL,div_samples(2));assert(TSEL->p[P_SLEN]==17);
+    for(int j=17;j<65;j++)dial(EN_K3,1);
+    frame();assert(chain_summary_total(0)==65);
+    for(int j=0;j<63;j++){seq_tick(TSEL,div_samples(2));frame();}
+    assert(lists.cur[0]==1 && TSEL->p[P_SLEN]==1);
+    dial(EN_K3,-1);seq_tick(TSEL,div_samples(2));frame();
+    assert(!lists.cur[0] && TSEL->p[P_SLEN]==64);
+    dial(EN_K3,-1);seq_tick(TSEL,div_samples(2));frame();
+    seq_stop();frame();assert(chain_summary_total(0)==63);
+    puts("PASS playing resize from 16 through 65 and back to 63");
+}
 int main(int argc,char **argv){
     setvbuf(stdout,NULL,_IONBF,0);
+    if(argc==3){stage_test(argv[1]);return 0;}
     ui_power_on();draw_splash();capture(argv[1],"boot");ui.force=1;frame();
     assert(NTRK==8 && ui.home);
     assert(palette_from_stored(UI_THEME_TAG+2)==1);

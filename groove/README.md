@@ -1,16 +1,34 @@
-# Friendly Groove • desktop prototype
+# Friendly Groove • emulator builds
 
 GPL-3.0-only. Overlay for [Sillage 3.9.1](https://github.com/lelacnoir-lab/Sillage/tree/c8c65afbbe1fd0b159a6b2cebef59c7569a4928b) by T-TAURI, derived from Skiff and Felucca. Keep upstream attribution, licence files and asset credits. Only use a disposable checkout. The original diagnostics in this repository remain separate.
 
 ## LIVE and ADVANCED
 
-The instrument starts in LIVE on each boot. Hold LFO alone for three seconds to switch either way. On the Pro use NOTE REPEAT. Release before turning a knob. Tapping opens LFO and turning a parameter knob while holding uses the existing momentary control. HOME, PLAY and the OCT buttons keep their normal behaviour. Switch on an ordinary page with menus, dialogs and held layers closed. The top bar shows LIVE in light blue or ADVANCED in white even with hints off.
+The instrument starts in LIVE on each boot. Hold LFO alone for three seconds to switch either way. On the Pro use NOTE REPEAT. Release before turning a knob. Tapping opens LFO and turning a parameter knob while holding uses the existing momentary control. HOME, PLAY and the OCT buttons keep their normal behaviour. Switch on an ordinary page with menus, dialogs and held layers closed. The top bar names the mode even with hints off. LIVE uses white text on dark panels. ADVANCED uses black text on light panels. The white battery indicator has a dark backing.
 
 ![Startup](fm1-boot.png) ![Live](fm1-contrast.png) ![Advanced](fm1-advanced.png)
 
 LIVE keeps the overview, preset browser, drum editor, basic engine controls, main envelope where available, first LFO, FX mix, scale and chord, arp, notes, pattern timing, mixer, tempo, pattern bank and projects. SELECT on NOTES still visits linked parts when stopped. The menu shows Display, Control and Audio. Performance shortcuts stay active.
 
 ADVANCED restores the full page list and System and MIDI tabs. Switching back hides deeper pages and returns to HOME if the current page is hidden. Switching does not reset sound settings, mute, tempo, playback, routing or patterns.
+
+### Performance controls
+
+![Keyboard and note names](fm1-notes.png) ![Second FX page](fm1-fx2.png)
+
+Hold HOME for Shift on the FM-1. On the Pro you can use KNOB BANK. K1 to K4 run left to right.
+
+| Action | Control |
+| --- | --- |
+| Jump between sound categories | Hold Shift and turn PRESETS from HOME or the browser. Switch off FAV ONLY first. |
+| Choose LIVE favourites | In the browser turn K3 clockwise to add the current sound or anticlockwise to remove it. K4 clockwise limits LIVE browsing to favourites. Turn back to see everything. The filter lasts for this session. ADVANCED always has access to the full library. |
+| Reset a parameter | Hold Shift and turn its knob on FX, ARP, SEL, LFO, envelope, drum, global tempo/swing or engine edit pages. On HOME this works for swing, volume and pan. |
+| Undo edits to a sound | In the browser hold Shift and turn K1. This reloads the current factory or saved user preset immediately, discarding unsaved sound edits. |
+| Select a track effect | On FX page 2 turn K1 for Phaser, K2 for Flanger, K3 for Filter or K4 for Bitcrusher. The four choices share one insert per track. Turning a knob selects that effect and adjusts its mix. Turn down to zero or Shift-turn the active knob to switch it off. |
+| Check notes | Tap HOME from the overview. The waveform view labels sounding notes by octave and highlights keys across one octave for the selected track. |
+| Chords, scale and arpeggiator | SEL opens chords first and scale second. Both ARP pages are accessible in LIVE. |
+
+At 1 BPM a quarter note takes 60 seconds and a straight sixteenth takes 15 seconds. External MIDI clock and tap detection retain their original limits. Long synced delays are limited by the existing audio buffer.
 
 ## Live Room variations
 
@@ -29,11 +47,11 @@ Listen to Six-Kits.wav in the acoustic artifact. Each five-second section plays 
 
 These use the existing shared reverb. Rock Arena does not change the project's global room model. Big 80s approximates the style without gating the reverb return. KEEP SENDS can override the send changes. The recording is a software preview.
 
-## Dark Contrast and acoustic drums
+## Themes and acoustic drums
 
 ![Palette menu](fm1-palette.png)
 
-Choose DISPLAY → PALETTE → DARK CONTRAST in the menu. The previous defaults are unchanged. The simulator screenshot uses test hits.
+Under DISPLAY → PALETTE choose BLUE / RED (default), MINT / PLUM or LILAC / RUST. The first colour highlights LIVE and the second highlights ADVANCED. These replace the three previous built-in palettes. If you saved Dark Contrast, reselect BLUE / RED for the default pair.
 For an acoustic kit, select DRUMS → STUDIO DRY. Both boards use eight built-in [Virtuosity Drums recordings](https://github.com/lelacnoir-lab/Sillage/blob/c8c65afbbe1fd0b159a6b2cebef59c7569a4928b/assets/studio-dry/ATTRIBUTION.md). The third sound is a flam and the last is ride bell.
 
 Optional Live Room uses eight other CC0 takes from the [same session](https://github.com/sfzinstruments/virtuosity_drums/tree/9f04cf9a734527edfbb0a4eee1f674e45bbf71bc). Download LiveRoom-acoustic-kit from Actions and listen to Preview.wav. It includes WAVs, a user bank, source credits and transfer instructions. Use an empty USR slot only. Hardware upload remains untested. To regenerate on Linux with SoX and FLAC support, run python3 ../groove/livekit.py inside the pinned Sillage checkout.
@@ -52,17 +70,17 @@ CC=clang GROOVE_CAPTURE=1 bash ../groove/check.sh
 python3 ../groove/frame.py *.rgb565
 ```
 
-The overlay edits the disposable checkout once. The two test programs exercise real upstream UI code with simulated controls, screen and pattern storage. They stub audio timing. No device, installer, USB host or physical flash is involved.
+The overlay edits the disposable checkout once. The two test programs exercise real upstream UI code with simulated controls, screen and pattern storage. They simulate the sequencer clock and stub hardware audio timing. No device, installer, USB host or physical flash is involved.
 
 | HOME on FM-1 | DRUM on FM-1 | DRUM-X on Pro |
 | --- | --- | --- |
 | ![HOME](fm1-home.png) | ![Snare](fm1-editor.png) | ![Snare](smk37-drumx.png) |
 
-- HOME K1 controls swing, K2 volume, K3 track length and K4 pan. Turn K3 while stopped for 1–128 steps. At 65 a second pattern is needed. Keep free pattern slots. Use SELECT on NOTES while stopped to move between parts. The overview shows the current 16 steps. Song arrangements, polymeter and longer chains have their own controls.
+- HOME K1 controls swing, K2 volume, K3 track length and K4 pan. Turn K3 during playback or while stopped for 1–128 steps. Changes take effect at step boundaries. Stop playback before saving. At 65 a second pattern is needed. Keep free pattern slots. Use SELECT on NOTES while stopped to move between parts. The overview shows the current 16 steps. Song arrangements, polymeter and longer chains have their own controls.
 - On a drum track tap EDIT, turn SELECT to pick one of eight sounds, then adjust Level, Punch, Pitch and Decay with K1–K4. Punch changes the initial transient over 32 audio blocks and can affect peak level. Zero keeps the original response. SEQ switches between kit and grid. EDIT again from the kit continues through advanced pages. Armed step deletion and held-step shortcuts still take priority.
 - Punch is saved by track and lane in the reserved space after PM01 in SKF5 projects. Previous zero-filled records give neutral punch. Older firmware may discard punch on resave. Back up existing projects.
 - HOME SELECT adjusts tempo one BPM per detent. New settings default to unlocked. Existing BPM lock remains effective. GLO + SELECT retains acceleration.
-- HOME PRESETS changes sound and opens eight tiles. PRESETS browses, K1 filters, K2 loads the first sound of the adjacent page, K3 toggles favourite by direction and K4 selects an engine. Play normally to audition, tap HOME to exit. Selecting a sound changes the track immediately.
+- HOME PRESETS changes sound and opens eight tiles. PRESETS browses, K1 filters, K2 loads the first sound of the adjacent page, K3 toggles favourite by direction and K4 controls FAV ONLY in LIVE or selects an engine in ADVANCED. Play normally to audition, tap HOME to exit. Selecting a sound changes the track immediately.
 - On SEQ → CHAIN while stopped, OCT− cycles 16, 32, 64 and 128. OCT+ edits the selected part. The two 64-step parts use native Sillage chaining. K1–K4 still support custom lengths. Three- and four-part chains keep manual controls.
 
 The Linux workflow attempts FM-1 and SMK-37 Pro builds independently. Both panels are simulated only. No hardware validation, persistence guarantee, or release. SDK files are in the pinned tree. The Linux build uses Sillage's external compiler download and original size checks. Never install this experimental build as an official Sillage release.
@@ -73,7 +91,7 @@ The Linux workflow attempts FM-1 and SMK-37 Pro builds independently. Both panel
 | --- | --- |
 | ![Kit grid](fm1-kits.png) | ![Two linked 64-step parts](fm1-chain.png) |
 
-Both host targets passed rapid tempo changes, BPM lock, category and page changes, stepping through the full DRUMS list, HOME exit, 16/32/64/128 cycling, playback protection and preservation of three- and four-part lengths. Both targets now have 70 drum entries. The Pro keeps STUDIO DRY after its original DRUM presets.
+Both host targets passed rapid tempo changes, BPM lock, category and page changes, stepping through the full DRUMS list, HOME exit, 16/32/64/128 cycling, live resizing across the 64-step boundary and preservation of three- and four-part lengths. Both targets now have 70 drum entries. The Pro keeps STUDIO DRY after its original DRUM presets.
 
 Compared against [Skiff](https://github.com/illuminus5/skiff/tree/8df2d05dd7ded400a22a272ad514db3619814a8b). All 13 DRUM and 10 DRUM-X rows, the eight factory DX_KITS and first ten kit mappings are present. This checks selections and parameters, not sound reproduction. No duplicate bank added.
 
