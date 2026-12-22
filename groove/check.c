@@ -57,8 +57,8 @@ int main(int argc,char **argv){
     ui_power_on();draw_splash();capture(argv[1],"boot");ui.force=1;frame();
     assert(NTRK==8 && ui.home);
     assert(palette_from_stored(UI_THEME_TAG+2)==1);
-    menu_put(MI_COLOR,2);
-    assert(menu_get(MI_COLOR)==2 && T_TEXT==0xffff && T_BG==0x0841);
+    menu_put(MI_COLOR,0);
+    assert(menu_get(MI_COLOR)==0 && T_TEXT==0xffff && !ux.light);
     assert(palette_stored_ok(palette_to_stored(2)) && palette_from_stored(palette_to_stored(2))==2);
     mode_test(argv[1]);
     track_select(4);
@@ -157,7 +157,7 @@ int main(int argc,char **argv){
     }
     frames(1200);capture(argv[1],"home");
     ui.force=1;chain_simple_draw();capture(argv[1],"chain");ui.force=1;
-    song.playing=1;dial(EN_K3,-1);song.playing=0;assert(chain_summary_total(4)==128);
+    seq_start();dial(EN_K3,-1);assert(chain_summary_total(4)==127);dial(EN_K3,1);seq_stop();frame();assert(chain_summary_total(4)==128);
     for(int i=127;i>=1;i--){dial(EN_K3,-1);assert(chain_summary_total(4)==i);}
     for(unsigned e=0;e<2;e++){
         go_home();track_select(3);host_preset(TSEL,e?ENGI_DRUMX:ENGI_DRUM,0);frame();
