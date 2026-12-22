@@ -172,3 +172,6 @@ sub('chain_simple.c','groove_badge(6);cv_text_in(60,4,180,&AF_M,"CHAIN / LIVE RE
 sub('evolve_draw.c','groove_badge(6);','groove_seq_badge();')
 sub('evolve_draw.c','cv_text_in(0, 2, 240, &AF_M, "EVOLVE"', 'cv_text_in(94, 2, 146, &AF_M, "EVOLVE"')
 sub('evolve_draw.c','if (!ui.force && previous == sig)', 'sig+=song.g[G_BPM]*421u; if (!ui.force && previous == sig)')
+
+# Hide only the editor. The per-track audio path stays active in LIVE.
+sub('ui.c','case GR_INS:return pg->id[0]==P_IMIX;', 'case GR_INS:return groove_quick(pg) && !groove_clean(pg);')

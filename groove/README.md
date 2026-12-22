@@ -40,7 +40,7 @@ On the playing notes screen, short note lists use double-size lettering. Wider c
 
 ![FX page one](fm1-fx1.png) ![FX page three](fm1-noise.png)
 
-Press FX and use SELECT to reach NOISE REDUCE, the third page in LIVE and FULL. Cleanup is per track and saved in the project. New projects start with the three processing controls off. Shift-turn each to reset it. Release sets how slowly the gate responds to a fading sound and has no effect on its own.
+In FULL, press FX and use SELECT to reach NOISE REDUCE on page 3. LIVE shows only the first two FX pages. Switching back to LIVE keeps the noise reduction settings active. Cleanup is per track and saved in the project. New projects start with the three processing controls off. Shift-turn each to reset it. Release sets how slowly the gate responds to a fading sound and has no effect on its own.
 
 | Control | Plain piano starting point | Adjustment |
 | --- | --- | --- |

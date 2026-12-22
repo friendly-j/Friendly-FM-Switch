@@ -179,12 +179,24 @@ static void stage_test(const char *board){
         groove_shift_dial(EN_K1+i,1);assert(!rack_knob[song.sel][i]);
         if(i<3)assert(rack_knob[song.sel][i+1]);
     }
+    assert(!groove_advanced && !groove_clean(cur_page()));
+    dial(EN_SELECT,1);assert(cur_page()->graph==GR_FX);
+    dial(EN_SELECT,-1);assert(groove_quick(cur_page()) && !groove_clean(cur_page()));
+    mode_hold();assert(groove_advanced);
     dial(EN_SELECT,1);assert(groove_clean(cur_page()));
     int nr[]={60,12,20,52};
     for(int j=0;j<4;j++){dial(EN_K1+j,nr[j]/4);assert(clean_knob[0][j]==nr[j] && !rack_knob[0][j]);}
     frames(3100);capture(board,"noise");
+    mode_hold();assert(ui.home && !groove_advanced && clean_on(0));
+    for(int j=0;j<4;j++)assert(clean_knob[0][j]==nr[j]);
+    press(B_FX);assert(!groove_clean(cur_page()) && page_visible(ui.page));
+    mode_hold();
+    for(int i=0;i<NPAGES && !groove_clean(cur_page());i++)dial(EN_SELECT,1);
+    assert(groove_clean(cur_page()));
+    for(int j=0;j<4;j++)assert(clean_knob[0][j]==nr[j]);
+    puts("PASS two LIVE FX pages and FULL-only Noise Reduce with settings retained");
     for(int j=0;j<4;j++){groove_shift_dial(EN_K1+j,1);assert(!clean_knob[0][j]);}
-    press(B_HOME);groove_shift_dial(EN_PRESET,1);assert(cur_page()->graph==GR_BROWSE && list_mode()==1);
+    mode_hold();assert(ui.home);groove_shift_dial(EN_PRESET,1);assert(cur_page()->graph==GR_BROWSE && list_mode()==1);
     dial(EN_K3,1);assert(preset_favorite());dial(EN_K4,1);assert(groove_favs && list_mode()==1);
     dial(EN_K1,1);assert(list_mode()==1);
     int base=TSEL->p[P_ATK];TSEL->p[P_ATK]=117;groove_shift_dial(EN_K1,1);
