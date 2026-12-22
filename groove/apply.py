@@ -95,5 +95,13 @@ change("ui_draw.c","    if (cur_page()->graph == GR_BROWSE) {","    if (sheet_of
         return;
     }
 ''')
+# The envelope and the two scope renderers run synchronously, one at a time.
+# Their scratch data is completely regenerated on each draw. Never alias the live ISR scope_buf.
+change("ui_graph.c",'static int16_t eg_lv[217] __attribute__((section(".pool")));',None,
+       '''_Static_assert(SCOPE_N >= 217, "graph scratch too small");
+static int16_t groove_pixels[SCOPE_N];
+#define eg_lv groove_pixels''')
+change("ui_graph.c","static int16_t samples[SCOPE_N];",None,"int16_t *const samples=groove_pixels;")
+change("ui_graph.c","static int16_t snap[SCOPE_N];",None,"int16_t *const snap=groove_pixels;")
 for path,content in edits.items():
     path.write_bytes(content.encode())

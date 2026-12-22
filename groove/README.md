@@ -33,3 +33,7 @@ Both host targets passed rapid tempo changes, BPM lock, category and page change
 Compared against [Skiff](https://github.com/illuminus5/skiff/tree/8df2d05dd7ded400a22a272ad514db3619814a8b). All 13 DRUM and 10 DRUM-X rows, the eight factory DX_KITS and first ten kit mappings are present. This checks selections and parameters, not sound reproduction. No duplicate bank added.
 
 Development identity remains the upstream build identifier. Do not use an identifier to distinguish builds. Compare the SHA256SUMS file. Physical audio timing, controls, save compatibility, recovery and flash layout still require verification on each unit. Never use a package on another board.
+
+## Display memory
+
+The first Pro link exceeded main RAM by 784 bytes. The two scope views and the envelope now reuse one temporary array. These render synchronously and refill the array before drawing. The audio interrupt's live sample buffer is separate. Host tests alternate envelope and scope draws, then compare the reconstructed envelope. In simulated pattern storage the notes at steps 1 and 128 survived shortening to 16 and expanding back to 128 within the same session.

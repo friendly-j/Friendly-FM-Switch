@@ -19,6 +19,17 @@ int main(int argc,char **argv){
     setvbuf(stdout,NULL,_IONBF,0);
     ui_power_on();frame();
     assert(NTRK==8 && ui.home);
+    for(unsigned j=0;j<SCOPE_N;j++)scope_buf[j]=(int16_t)(j*49-12000);
+    press(B_HOME);assert(ui.home_scope);
+    frames(80);
+    go_page(GR_ADSR);frame();cv_begin(240,124,T_BG);cr_adsr(TSEL);
+    int16_t envelope[217];
+    memcpy(envelope,eg_lv,sizeof envelope);
+    go_home();ui.home_scope=1;ui.force=1;frames(80);
+    assert(memcmp(envelope,eg_lv,sizeof envelope)!=0);
+    go_page(GR_ADSR);frame();cv_begin(240,124,T_BG);cr_adsr(TSEL);
+    assert(!memcmp(envelope,eg_lv,sizeof envelope));
+    go_home();ui.home_scope=0;frame();
     ui_prefs &= ~PREF_BPM_LOCK;
     song.g[G_BPM]=120;
     for(int i=0;i<8;i++)dial(EN_SELECT,1);
@@ -60,17 +71,24 @@ int main(int argc,char **argv){
     song.playing=1; press(B_OCTDN); song.playing=0;
     assert(chain_summary_total(0)==16);
     assert(chain_summary_total(0)==16);
+    TSEL->step[0].n=1;TSEL->step[0].note[0]=60;TSEL->step[0].vel=108;TSEL->step[0].time=ST_NOTE;
     for(unsigned i=0;i<5;i++){
         unsigned expected[]={32,64,128,16,32};
         press(B_OCTDN);
         printf("length %u\n",chain_summary_total(0));
         assert(chain_summary_total(0)==expected[i]);
-        if(i==2)capture(argv[1],"chain");
+        if(i==2){
+            assert(chain_simple_go(0,1));
+            TSEL->step[63].n=1;TSEL->step[63].note[0]=75;TSEL->step[63].vel=90;TSEL->step[63].time=ST_NOTE;
+        }
     }
     song.playing=1;press(B_OCTDN);assert(chain_summary_total(0)==32);
     song.playing=0;
     press(B_OCTDN);press(B_OCTDN);
     assert(chain_summary_total(0)==128);
+    assert(chain_simple_go(0,0));assert(TSEL->step[0].n==1 && TSEL->step[0].note[0]==60);
+    assert(chain_simple_go(0,1));assert(TSEL->step[63].n==1 && TSEL->step[63].note[0]==75);
+    puts("PASS first and last notes across resize");
     chain_simple_knob(2,64);
     assert(chain_summary_total(0)==192);
     press(B_OCTDN);
