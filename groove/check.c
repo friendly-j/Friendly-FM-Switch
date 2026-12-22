@@ -78,7 +78,31 @@ static double rack_test(int ph,int fl,int cut,int cr,int freq,int use_old){
     }
     return cr?sqrt(error):sqrt(energy);
 }
+static double clean_response(int freq,int level,int hiss,int rumble,int gate,int rel){
+    uint8_t v[4]={hiss,rumble,gate,rel};
+    memcpy(clean_knob[4],v,4);memset(&clean_state[4],0,sizeof(clean_t));
+    double dry=0,processed=0;
+    for(int i=0;i<400;i++){
+        int32_t b[CTL];
+        for(int j=0;j<CTL;j++){
+            b[j]=level*sin(6.283185307*freq*(i*CTL+j)/44100.);
+            if(i>=200)dry+=(double)b[j]*b[j];
+        }
+        clean_run(4,b,CTL);
+        if(i>=200)for(int j=0;j<CTL;j++)processed+=(double)b[j]*b[j];
+    }
+    return sqrt(processed/dry);
+}
 static void verify_rack(void){
+    assert(clean_response(1000,5000,0,0,0,0)==1.0);
+    assert(clean_response(262,5000,60,12,20,52)>0.95);
+    assert(clean_response(10000,5000,60,12,20,52)<0.4);
+    assert(clean_response(30,5000,0,100,0,0)<0.3);
+    assert(clean_response(1000,20,0,0,80,0)<0.1);
+    assert(clean_response(1000,5000,0,0,80,0)>0.99);
+    memset(clean_knob,0,sizeof clean_knob);memset(clean_state,0,sizeof clean_state);
+    puts("PASS bypass, middle C, high-frequency attenuation, low cut and gate");
+
     double lp=rack_test(0,0,-127,0,60,0)/rack_test(0,0,-127,0,6000,0);
     double hp=rack_test(0,0,127,0,6000,0)/rack_test(0,0,127,0,60,0);
     double ratio=rack_test(0,0,0,127,440,0)/rack_test(0,0,0,127,440,1);
@@ -132,7 +156,7 @@ static void stage_test(const char *board){
     press(B_HOME);press(B_ARP);assert(cur_page()->graph==GR_ARP);
     dial(EN_SELECT,1);assert(cur_page()->graph==GR_ARP2);
     press(B_HOME);press(B_SEQ);assert(groove_seq());
-    frames(1300);capture(board,"seq");
+    frames(3100);capture(board,"seq");
     int start=ui.cursor;
     dial(EN_ALGO,1);assert(ui.cursor!=start && !song.sel);
     dial(EN_PRESET,1);assert(song.sel==1);
@@ -140,7 +164,7 @@ static void stage_test(const char *board){
     mode_hold();frames(1300);capture(board,"seq-full");assert(groove_seq());
     dial(EN_PRESET,1);assert(song.sel==1);dial(EN_PRESET,-1);
     mode_hold();press(B_HOME);
-    press(B_FX);assert(cur_page()->graph==GR_FX);frames(1000);capture(board,"fx1");
+    press(B_FX);assert(cur_page()->graph==GR_FX);frames(3100);capture(board,"fx1");
     int pg1[]={P_DIST,P_CHOR,P_DLY,P_REV},held[4],type=TSEL->p[P_ITYPE];
     for(int i=0;i<4;i++){dial(EN_K1+i,3);held[i]=TSEL->p[pg1[i]];}
     dial(EN_SELECT,1);assert(groove_quick(cur_page()));
@@ -158,7 +182,7 @@ static void stage_test(const char *board){
     dial(EN_SELECT,1);assert(groove_clean(cur_page()));
     int nr[]={60,12,20,52};
     for(int j=0;j<4;j++){dial(EN_K1+j,nr[j]/4);assert(clean_knob[0][j]==nr[j] && !rack_knob[0][j]);}
-    frames(1300);capture(board,"noise");
+    frames(3100);capture(board,"noise");
     for(int j=0;j<4;j++){groove_shift_dial(EN_K1+j,1);assert(!clean_knob[0][j]);}
     press(B_HOME);groove_shift_dial(EN_PRESET,1);assert(cur_page()->graph==GR_BROWSE && list_mode()==1);
     dial(EN_K3,1);assert(preset_favorite());dial(EN_K4,1);assert(groove_favs && list_mode()==1);
@@ -173,11 +197,11 @@ static void stage_test(const char *board){
     frames(1400);capture(board,"notes");press(B_HOME);
     for(int j=0;j<4;j++){
         TSEL->p[pg1[j]]=34+j*8;
-        rack_knob[2][j]=j==2?-56:77;
+        rack_knob[2][j]=j==2?-56:77;clean_knob[2][j]=nr[j];
     }
     for(int i=0;i<200;i++)mix_block(buf,CTL);
-    assert(rack[2].pw && rack[2].shared.w && rack[2].cw && rack[2].fw && !rack[0].running);
-    puts("PASS concurrent FX 1 and 2 on selected track");
+    assert(clean_state[2].peak && rack[2].pw && rack[2].shared.w && rack[2].cw && rack[2].fw && !rack[0].running);
+    puts("PASS concurrent FX 1, 2 and 3 on selected track");
     track_select(0);TSEL->p[P_SLEN]=16;
     seq_start();seq_tick(TSEL,CTL);dial(EN_K3,1);
     seq_tick(TSEL,div_samples(2));assert(TSEL->p[P_SLEN]==17);

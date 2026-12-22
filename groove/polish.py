@@ -67,19 +67,21 @@ static __attribute__((noinline)) void clean_run(unsigned i,int32_t *b,uint32_t n
     clean_t *s=&clean_state[i];
     const uint8_t *p=clean_knob[i];
     int hiss=p[0],rumble=p[1],gate=p[2],rel=p[3];
+    if(!(hiss|rumble|gate)){memset(s,0,sizeof *s);return;}
     int k=65536-hiss*456,lo=90+rumble*10;
     int threshold=8+gate*gate/8;
     int peak=0;
     for(unsigned j=0;j<n;j++){
         int x=b[j];
         if(rumble){
-            s->low+=mulq16(x-s->low,lo);
-            x-=s->low;
+            // Fractional state keeps the low cut from leaving a DC offset.
+            s->low+=mulq16(x*256-s->low,lo);
+            x-=(s->low+128)>>8;
         }
         if(hiss){
-            s->lp1+=mulq16(x-s->lp1,k);
+            s->lp1+=mulq16(x*256-s->lp1,k);
             s->lp2+=mulq16(s->lp1-s->lp2,k);
-            x=s->lp2;
+            x=(s->lp2+128)>>8;
         }
         if(gate){
             int a=x<0?-x:x;
@@ -102,14 +104,14 @@ static __attribute__((noinline)) void clean_run(unsigned i,int32_t *b,uint32_t n
     }else {s->peak=0;s->gain=32768;}
 }
 static inline int rack_on(unsigned i){''')
-sub(f,'    track_dist(t, b, n);\n    if(rack_on(k))','''    if(clean_on(k))AUDIO_FAR(clean_run)(k,b,n);
+sub(f,'    track_dist(t, b, n);\n    if(rack_on(k))','''    if(clean_on(k)||clean_state[k].gain)AUDIO_FAR(clean_run)(k,b,n);
     track_dist(t, b, n);
     if(rack_on(k))''')
-sub(f,'        track_dist(t, b, n);\n        if(rack_on(track))','''        if(clean_on(track))AUDIO_FAR(clean_run)(track,b,n);
+sub(f,'        track_dist(t, b, n);\n        if(rack_on(track))','''        if(clean_on(track)||clean_state[track].gain)AUDIO_FAR(clean_run)(track,b,n);
         track_dist(t, b, n);
         if(rack_on(track))''')
 sub(f,'60u + (rack_on(track)?330u:0u)','60u + (clean_on(track)?90u:0u) + (rack_on(track)?330u:0u)')
-sub(f,'if(rack[track].running)memset','''if(clean_state[track].gain)memset(&clean_state[track],0,sizeof(clean_t));
+sub(f,'if(rack[track].running)memset','''if(clean_state[track].gain || clean_state[track].peak || clean_state[track].lp1 || clean_state[track].low)memset(&clean_state[track],0,sizeof(clean_t));
         if(rack[track].running)memset''')
 # Extend the SKF5 data only after the existing FX02 record.
 f="project.c"
@@ -158,3 +160,15 @@ sub('ui_graph.c','            if(groove_quick(cur_page())){','''            if(g
                     if(a)cv_rect(72,y+4,156*a/127,9,j==3?T_ACCENT:T_THEME);
                 }
             }else if(groove_quick(cur_page())){''')
+# CHAIN and EVOLVE draw their own headers instead of draw_head_blocks.
+sub('ui_blocks.c','static void draw_head_blocks(void)','''static void groove_seq_badge(void){
+    char bpm[8];fmt_int(bpm,song.g[G_BPM]);
+    int x=groove_badge(6);
+    x=cv_text(x+6,HEAD_MY,&AF_M,bpm,T_THEME);
+    cv_text(x+3,HEAD_SY,&AF_S,"BPM",T_MID);
+}
+static void draw_head_blocks(void)''')
+sub('chain_simple.c','groove_badge(6);cv_text_in(60,4,180,&AF_M,"CHAIN / LIVE RECORD"','groove_seq_badge();cv_text_in(94,4,146,&AF_S,"CHAIN / LIVE RECORD"')
+sub('evolve_draw.c','groove_badge(6);','groove_seq_badge();')
+sub('evolve_draw.c','cv_text_in(0, 2, 240, &AF_M, "EVOLVE"', 'cv_text_in(94, 2, 146, &AF_M, "EVOLVE"')
+sub('evolve_draw.c','if (!ui.force && previous == sig)', 'sig+=song.g[G_BPM]*421u; if (!ui.force && previous == sig)')

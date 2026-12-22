@@ -2,15 +2,15 @@
 
 GPL-3.0-only. Overlay for [Sillage 3.9.1](https://github.com/lelacnoir-lab/Sillage/tree/c8c65afbbe1fd0b159a6b2cebef59c7569a4928b) by T-TAURI, derived from Skiff and Felucca. Keep upstream attribution, licence files and asset credits. Only use a disposable checkout. The original diagnostics in this repository remain separate.
 
-## LIVE and ADVANCED
+## LIVE and FULL
 
-The instrument starts in LIVE on each boot. Hold LFO alone for three seconds to switch either way. On the Pro use NOTE REPEAT. Release before turning a knob. Tapping opens LFO and turning a parameter knob while holding uses the existing momentary control. HOME, PLAY and the OCT buttons keep their normal behaviour. Switch on an ordinary page with menus, dialogs and held layers closed. The top bar names the mode even with hints off. LIVE uses white text on dark panels. ADVANCED uses black text on light panels. The white battery indicator has a dark backing.
+The instrument starts in LIVE on each boot. Hold LFO alone for three seconds to switch either way. On the Pro use NOTE REPEAT. Release before turning a knob. Tapping opens LFO and turning a parameter knob while holding uses the existing momentary control. HOME, PLAY and the OCT buttons keep their normal behaviour. Switch on an ordinary page with menus, dialogs and held layers closed. The top bar names the mode even with hints off. LIVE uses white text on dark panels. FULL uses black text on light panels. The white battery indicator has a dark backing.
 
-![Startup](fm1-boot.png) ![Live](fm1-contrast.png) ![Advanced](fm1-advanced.png)
+![Startup](fm1-boot.png) ![Live](fm1-contrast.png) ![Full](fm1-advanced.png)
 
 LIVE keeps the overview, preset browser, drum editor, basic engine controls, main envelope where available, first LFO, FX mix, scale and chord, arp, notes, pattern timing, mixer, tempo, pattern bank and projects. SELECT on NOTES still visits linked parts when stopped. The menu shows Display, Control and Audio. Performance shortcuts stay active.
 
-ADVANCED restores the full page list and System and MIDI tabs. Switching back hides deeper pages and returns to HOME if the current page is hidden. Switching does not reset sound settings, mute, tempo, playback, routing or patterns.
+FULL restores the full page list and System and MIDI tabs. Switching back hides deeper pages and returns to HOME if the current page is hidden. Switching does not reset sound settings, mute, tempo, playback, routing or patterns.
 
 ### Performance controls
 
@@ -21,20 +21,43 @@ Hold HOME for Shift on the FM-1. On the Pro you can use KNOB BANK. K1 to K4 run 
 | Action | Control |
 | --- | --- |
 | Jump between sound categories | Hold Shift and turn PRESETS from HOME or the browser. Switch off FAV ONLY first. |
-| Choose LIVE favourites | In the browser turn K3 clockwise to add the current sound or anticlockwise to remove it. K4 clockwise limits LIVE browsing to favourites. Turn back to see everything. The filter lasts for this session. ADVANCED always has access to the full library. |
+| Choose LIVE favourites | In the browser turn K3 clockwise to add the current sound or anticlockwise to remove it. K4 clockwise limits LIVE browsing to favourites. Turn back to see everything. The filter lasts for this session. FULL always has access to the full library. |
 | Reset a parameter | Hold Shift and turn its knob on FX, ARP, SEL, LFO, envelope, drum, global tempo/swing or engine edit pages. On HOME this works for swing, volume and pan. |
 | Undo edits to a sound | In the browser hold Shift and turn K1. This reloads the current factory or saved user preset immediately, discarding unsaved sound edits. |
 | Stack effects | On FX page 2 turn K1 for Phaser, K2 for Flanger, K3 for Filter and K4 for Crush. All four work together with page 1. Shift-turn any knob to bypass just that effect. |
 | Check notes | Tap HOME from the overview. The waveform view labels sounding notes by octave and highlights keys across one octave for the selected track. |
 | Chords, scale and arpeggiator | SEL opens chords first and scale second. Both ARP pages are accessible in LIVE. |
 
+### Sequencer
+
+![LIVE sequencer](fm1-seq.png) ![FULL sequencer](fm1-seq-full.png)
+
+In SEQ the tempo sits next to the mode name. PRESETS switches tracks. ALGORITHM moves the step cursor on NOTES and FEEL. Hold Shift and turn ALGORITHM to extend the selection. On other SEQ pages ALGORITHM takes the former PRESETS action, such as changing direction on PATTERN. On the Pro the corresponding controls are K4 for tracks and K3 for steps. Outside SEQ the two knobs keep their usual assignments.
+
+On the playing notes screen, short note lists use double-size lettering. Wider chords automatically use a smaller font or wrap to two lines.
+
+### Noise reduction
+
+![FX page one](fm1-fx1.png) ![FX page three](fm1-noise.png)
+
+Press FX and use SELECT to reach NOISE REDUCE, the third page in LIVE and FULL. Cleanup is per track and saved in the project. New projects start with the three processing controls off. Shift-turn each to reset it. Release sets how slowly the gate responds to a fading sound and has no effect on its own.
+
+| Control | Plain piano starting point | Adjustment |
+| --- | --- | --- |
+| K1 HISS | 47% | Increase to soften high-frequency fizz while notes play. Reduce if the attack loses brightness. |
+| K2 RUMBLE | 9% | Increase for unwanted low frequencies. Keep low for bass or left-hand piano. |
+| K3 GATE | 16% | Attenuates quiet tails. Lower it if soft notes disappear early. |
+| K4 RELEASE | 284 ms | Increase for a slower fade, decrease for a tighter stop. |
+
+These are suggested settings based on a simulated middle C. The filters also affect musical frequencies. Noise embedded in the recording may still be audible.
+
 ### Stacking effects
 
-Page 1 controls Drive, Chorus, Delay and Reverb. Turn SELECT to FX page 2. The four meters show independent amounts for the selected track. Start with Phaser at 30%, Flanger at 20% and Crush at 65%. Turn Filter left to soften the top end or right to thin out the bass. Centre is dry for the filter. Crush adds drive and reduces both bit depth and sample rate as you turn it up.
+Page 1 controls DISTORT, Chorus, Delay and Reverb. Turn SELECT to FX page 2. The four meters show independent amounts for the selected track. Start with Phaser at 30%, Flanger at 20% and Crush at 65%. Turn Filter left to soften the top end or right to thin out the bass. Centre is dry for the filter. Crush adds drive and reduces both bit depth and sample rate as you turn it up.
 
-The signal runs through Drive → Phaser → Flanger → Crush → Filter → the existing ADVANCED insert. The chorus, delay and reverb sends receive the processed sound. Projects save these four new amounts per track. A previous build's single effect may still be active under ADVANCED → FX → INSERT. Set that insert to OFF for a clean comparison. Back up projects before testing. Running all effects on many tracks increases processor load, which has only been tested in simulation.
+The signal runs through Noise Reduce → DISTORT → Phaser → Flanger → Crush → Filter → the existing FULL insert. The chorus, delay and reverb sends receive the processed sound. Projects save these four new amounts per track. A previous build's single effect may still be active under FULL → FX → INSERT. Set that insert to OFF for a clean comparison. Back up projects before testing. Running all effects on many tracks increases processor load, which has only been tested in simulation.
 
-At 1 BPM a quarter note takes 60 seconds and a straight sixteenth takes 15 seconds. External MIDI clock and tap detection retain their original limits. Maximum delay is now 1.434 seconds, about 52 ms shorter than before. This frees 4,608 bytes for independent effects while preserving the 8 KiB pool reserve.
+The internal tempo range is 10–240 BPM. At 10 BPM a quarter note takes six seconds and a straight sixteenth takes 1.5 seconds. External MIDI clock and tap detection retain their original limits. Maximum delay is now 1.434 seconds, about 52 ms shorter than before. This frees 4,608 bytes for independent effects while preserving the 8 KiB pool reserve.
 
 ## Live Room variations
 
@@ -57,7 +80,7 @@ These use the existing shared reverb. Rock Arena does not change the project's g
 
 ![Palette menu](fm1-palette.png)
 
-Under DISPLAY → PALETTE choose BLUE / RED (default), MINT / PLUM or LILAC / RUST. Both colours are visible. LIVE uses the first for values and the second for accents such as the mode underline. ADVANCED swaps them. NUIT, CLAIR and DARK CONTRAST keep their original background in both modes. All six use the same eight Skiff track colours. The browser highlights your selected preset in its track colour.
+Under DISPLAY → PALETTE choose BLUE / RED (default), MINT / PLUM or LILAC / RUST. Both colours are visible. LIVE uses the first for values and the second for accents such as the mode underline. FULL swaps them. NUIT, CLAIR and DARK CONTRAST keep their original background in both modes. All six use the same eight Skiff track colours. The browser highlights your selected preset in its track colour.
 
 | Blue / Red | Mint / Plum | Lilac / Rust |
 | --- | --- | --- |
@@ -97,7 +120,7 @@ The overlay edits the disposable checkout once. The two test programs exercise r
 - On a drum track tap EDIT, turn SELECT to pick one of eight sounds, then adjust Level, Punch, Pitch and Decay with K1–K4. Punch changes the initial transient over 32 audio blocks and can affect peak level. Zero keeps the original response. SEQ switches between kit and grid. EDIT again from the kit continues through advanced pages. Armed step deletion and held-step shortcuts still take priority.
 - Punch is saved by track and lane in the reserved space after PM01 in SKF5 projects. Previous zero-filled records give neutral punch. Older firmware may discard punch on resave. Back up existing projects.
 - HOME SELECT adjusts tempo one BPM per detent. New settings default to unlocked. Existing BPM lock remains effective. GLO + SELECT retains acceleration.
-- HOME PRESETS changes sound and opens eight tiles. PRESETS browses, K1 filters, K2 loads the first sound of the adjacent page, K3 toggles favourite by direction and K4 controls FAV ONLY in LIVE or selects an engine in ADVANCED. Play normally to audition, tap HOME to exit. Selecting a sound changes the track immediately.
+- HOME PRESETS changes sound and opens eight tiles. PRESETS browses, K1 filters, K2 loads the first sound of the adjacent page, K3 toggles favourite by direction and K4 controls FAV ONLY in LIVE or selects an engine in FULL. Play normally to audition, tap HOME to exit. Selecting a sound changes the track immediately.
 - On SEQ → CHAIN while stopped, OCT− cycles 16, 32, 64 and 128. OCT+ edits the selected part. The two 64-step parts use native Sillage chaining. K1–K4 still support custom lengths. Three- and four-part chains keep manual controls.
 
 The Linux workflow attempts FM-1 and SMK-37 Pro builds independently. Both panels are simulated only. No hardware validation, persistence guarantee, or release. SDK files are in the pinned tree. The Linux build uses Sillage's external compiler download and original size checks. Never install this experimental build as an official Sillage release.
