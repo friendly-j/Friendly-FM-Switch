@@ -24,8 +24,8 @@ def validate(data,board,symbols,profile="normal"):
     require(profile in ("normal","startup","detect","fat","trial"),"unknown profile")
     require(("friendly_usb_trial" in symbols)==(profile=="trial"),"unexpected USB trial linkage")
     if profile=="trial":
-        require(board==1 and b"FM-1 USB WRITE TEST" in data and b"WRITE20.BIN ONLY" in data
-                and b"SYNC PRECHECK FAILED" in data and b"WRITE 4096 BYTES?" in data
+        require(board==1 and b"FM-1 USB WRITE TEST" in data and b"WRITE22.BIN ONLY" in data
+                and b"SYNC PRECHECK FAILED" in data and b"WRITE 1 MIB?" in data
                 and b"NO SYNC - TEST ONLY" in data and b"VERIFY ON MAC" in data
                 and b"HOLD OCT- 2 SEC" in data,"wrong USB trial")
         for key in ("trial_target","trial_read","probe_run"):

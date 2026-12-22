@@ -11,7 +11,19 @@ extern int friendly_capacity(uint32_t (*now)(void),uint32_t *);
 #include "fm1_time.h"
 #include "fm1_usb.h"
 static uint32_t start;
+#ifdef USB_TRIAL
+// Accumulate intervals across a hardware counter wrap during long trials.
+static uint32_t last_tick,total_ms,fraction;
+static uint32_t elapsed(void){
+    uint32_t now=fm1_ticks(),span=(now-last_tick)+fraction;
+    last_tick=now;
+    total_ms+=span/(1000u*FM1_TICKS_PER_US);
+    fraction=span%(1000u*FM1_TICKS_PER_US);
+    return total_ms;
+}
+#else
 static uint32_t elapsed(void){return (fm1_ticks()-start)/(1000u*FM1_TICKS_PER_US);}
+#endif
 static int detect(uint32_t *blocks){
     uint32_t con=FM1_T4_CON,cnt=FM1_T4_CNT,prd=FM1_T4_PRD,clk=FM1_CLK_CON1;
     if((con&1u) && ((con&255u)!=9u || prd!=0xffffffffu))return 41;
@@ -22,6 +34,9 @@ static int detect(uint32_t *blocks){
         if(!(con&1u)){FM1_T4_CON=0;FM1_T4_PRD=prd;FM1_T4_CNT=cnt;FM1_T4_CON=con;}
         return 41;
     }
+#ifdef USB_TRIAL
+    last_tick=start;total_ms=fraction=0;
+#endif
     int result=friendly_capacity(elapsed,blocks);
     FM1_CLK_CON1=(FM1_CLK_CON1&~3u)|(clk&3u);
     if(!(con&1u)){FM1_T4_CON=0;FM1_T4_PRD=prd;FM1_T4_CNT=cnt;FM1_T4_CON=con;}
@@ -32,7 +47,7 @@ int friendly_session(uint32_t id){
     if(id!=0x856014 && id!=0xb36014)return 33;
 #ifdef USB_TRIAL
     LINE(0,"FM-1 USB WRITE TEST");
-    LINE(2,"WRITE20.BIN ONLY");
+    LINE(2,"WRITE22.BIN ONLY");
 #elif defined(FAT_TRIAL)
     LINE(0,"FM-1 FAT32 TEST");
     LINE(2,"READ ONLY PROBE.BIN");

@@ -25,4 +25,10 @@ raw[255*4096-1]=9
 sys.stdout.buffer.write(make_slot(raw,1,0x856014))
 PY
 cc "${flags[@]}" ram/trial_test.c ram/trial_target.c -o build/trial-test
-build/trial-test
+python3 -B - <<'PY'
+import subprocess
+from ram.trial_file import SEED,RESULT
+written=subprocess.run(['build/trial-test','--pipe'],input=SEED,stdout=subprocess.PIPE,check=True).stdout
+assert len(written)==1048576 and written==RESULT
+print('PASS Mac and simulated FM-1 patterns match across 2048 sectors')
+PY

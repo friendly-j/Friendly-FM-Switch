@@ -86,7 +86,7 @@ reject(validate,fat,1,dict(fs,fat_scratch=start+128),'fat')
 reject(validate,detector,1,fs,'fat')
 reject(validate,fat,1,fs,'detect')
 print('PASS isolated FAT32 profile and probe buffer bounds')
-trial=wrap_app((raw[:8]+b'FM-1 USB WRITE TEST\0WRITE20.BIN ONLY\0SYNC PRECHECK FAILED\0WRITE 4096 BYTES?\0HOLD OCT- 2 SEC\0NO SYNC - TEST ONLY\0VERIFY ON MAC').ljust(168,b'\0'),'fm1')
+trial=wrap_app((raw[:8]+b'FM-1 USB WRITE TEST\0WRITE22.BIN ONLY\0SYNC PRECHECK FAILED\0WRITE 1 MIB?\0HOLD OCT- 2 SEC\0NO SYNC - TEST ONLY\0VERIFY ON MAC').ljust(168,b'\0'),'fm1')
 ts={k:(v+40 if v>=start+128 else v) for k,v in fs.items()}
 ts.update(friendly_usb_trial=start+40,trial_target=start+48,trial_read=start+52,trial_scratch=start+552)
 assert validate(trial,1,ts,'trial')==17960+32768

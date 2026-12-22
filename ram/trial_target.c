@@ -31,9 +31,9 @@ int trial_target(struct probe *p,uint32_t *lba){
     unsigned span=dword(b+36),dir,file,probe;
     TRY(unique_entry(p,2,"MBOOT      ",16,0,&dir));
     TRY(unique_entry(p,dir,"PROBE   BIN",0,PROBE_SIZE,&probe));
-    TRY(unique_entry(p,dir,"WRITE20 BIN",0,TRIAL_BYTES,&file));
-    unsigned ids[]={2,dir,probe,file};
-    for(unsigned i=0;i<4;i++){
+    TRY(unique_entry(p,dir,"WRITE22 BIN",0,TRIAL_BYTES,&file));
+    unsigned ids[]={2,dir,probe};
+    for(unsigned i=0;i<3;i++){
         unsigned c=ids[i];
         for(unsigned j=0;j<i;j++)if(ids[j]==c)return BAD_CHAIN;
         for(unsigned copy=0;copy<2;copy++){
@@ -41,13 +41,26 @@ int trial_target(struct probe *p,uint32_t *lba){
             if((dword(p->sector+4*(c%128))&0xfffffff)<0xffffff8)return BAD_CHAIN;
         }
     }
-    unsigned a=p->data+(file-2)*64;
-    if(a<p->data || a>=p->capacity)return BAD_CHAIN;
-    if(TRIAL_BLOCKS>p->spc || TRIAL_BLOCKS>p->capacity-a)return BAD_CHAIN;
+    // Build a bounded extent list. Every link must agree in both FATs.
+    for(unsigned i=0;i<TRIAL_CLUSTERS;i++){
+        if(!valid(p,file) || file==2 || file==dir || file==probe)return BAD_CHAIN;
+        uint32_t a=p->data+(file-2)*TRIAL_SPC;
+        if(a<p->data || a>=p->capacity || TRIAL_SPC>p->capacity-a)return BAD_CHAIN;
+        for(unsigned j=0;j<i;j++)if(lba[j]==a)return BAD_CHAIN;
+        lba[i]=a;
+        unsigned next_file=0;
+        for(unsigned copy=0;copy<2;copy++){
+            TRY(get(p,p->fat+copy*span+file/128));
+            unsigned v=dword(p->sector+4*(file%128))&0xfffffff;
+            if(copy && v!=next_file)return BAD_CHAIN;
+            next_file=v;
+        }
+        file=next_file;
+    }
+    if(file<0xffffff8)return BAD_CHAIN;
     for(unsigned j=0;j<TRIAL_BLOCKS;j++){
-        TRY(get(p,a+j));
+        TRY(get(p,trial_lba(lba,j)));
         for(unsigned i=0;i<512;i++)if(p->sector[i]!=trial_seed(j,i))return BAD_DATA;
     }
-    *lba=a;
     return 0;
 }

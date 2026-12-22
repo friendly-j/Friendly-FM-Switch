@@ -135,7 +135,7 @@ absence of cross-linked files on corrupt media. No internal flash writer
 is intended. The browser and friendlyfat.app remain read-only.
 
 With the drive mounted on macOS, python3 ram/trial_file.py prepare /Volumes/NAME
-creates MBOOT/WRITE20.BIN exclusively. Eject normally. The RAM trial requires
+creates MBOOT/WRITE22.BIN exclusively. Eject normally. The RAM trial requires
 the existing PROBE.BIN, 512-byte sectors, 32 KiB clusters, mirrored FATs,
 root cluster 2 and single-cluster root and MBOOT directories. Incompatible
 layouts should be inspected offline. Do not reformat to clear an error.
@@ -146,16 +146,24 @@ Only a current 05 20 00 response to that precheck allows the disposable
 file test without sync. The prompt then says NO SYNC - TEST ONLY. Other
 precheck errors stop before writing. Deferred errors never enable this mode.
 
-At WRITE 4096 BYTES? press REC to cancel or release all keys and hold
-OCT- for two seconds to authorise eight blocks in WRITE20.BIN. The prompt
+At WRITE 1 MIB? press REC to cancel or release all keys and hold
+OCT- for two seconds to authorise 2,048 blocks in WRITE22.BIN. The prompt
 expires after about 60 seconds. The trial checks the file again before
 writing. Drives that accepted sync must pass a final sync. For the specific
 unsupported command response, the trial waits five seconds before reading
-all eight blocks back. A delay cannot guarantee persistence. READBACK ONLY
+all 2,048 blocks back. A delay cannot guarantee persistence. READBACK ONLY
 requires a separate check after disconnecting drive power. Never use this
 exception for firmware backups or restore operations.
 
 Leave power connected until USB HOST OFF. Do not retry a failed write.
 Disconnect the thumb drive from the powered splitter, remount directly on
 the Mac and run python3 ram/trial_file.py verify /Volumes/NAME to compare
-all 4096 bytes. No automatic retries or changes to directory entries.
+all 1,048,576 bytes. No automatic retries or changes to directory entries.
+
+The trial maps exactly 32 clusters. Both FAT copies must agree, with no
+repeated or reserved target clusters. A second pass checks the entire
+original pattern and map before sending writes. Each block carries its
+logical index, so reordering blocks changes the result. The write timer
+includes pattern generation and USB transfers. The read timer includes
+the byte comparison. Neither includes prechecks, confirmation, sync,
+settling time or the independent Mac check. Times are in milliseconds.
