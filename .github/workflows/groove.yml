@@ -1,0 +1,47 @@
+name: Friendly Groove candidate
+on:
+  workflow_dispatch:
+  push:
+    branches: [codex/fm1-smk37-pro-elite]
+    paths: ['groove/**', '.github/workflows/groove.yml']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: lelacnoir-lab/Sillage
+          ref: c8c65afbbe1fd0b159a6b2cebef59c7569a4928b
+          path: sillage
+          persist-credentials: false
+      - name: Apply overlay and exercise both panels with simulated storage
+        working-directory: sillage
+        run: |
+          python3 ../groove/apply.py
+          CC=clang bash ../groove/check.sh
+      - name: Install Sillage's Linux compiler
+        working-directory: sillage
+        run: |
+          bash tools/get_toolchain.sh "$RUNNER_TEMP/jieli"
+          echo "JIELI_TOOLCHAIN=$RUNNER_TEMP/jieli/toolchain" >> "$GITHUB_ENV"
+      - name: Build FM-1 with upstream memory guards and bundled SDK files
+        working-directory: sillage
+        run: |
+          export AC79_SDK="$PWD/sdk"
+          bash recompiler-fm1.sh
+          python3 - <<'PY'
+          import sys
+          from pathlib import Path
+          sys.path.insert(0,'tools')
+          import fm1_install as f
+          data=Path('build/felucca.fwsc').read_bytes()
+          assert f.product_of(data)=='FM-1_946391'
+          assert f.files_ok(f.logical_image(data))
+          print('FM-1 package checks passed. No release or installation.')
+          PY
