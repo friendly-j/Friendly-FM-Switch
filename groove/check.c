@@ -39,7 +39,7 @@ static void mode_test(const char *board){
     press(B_GLO);assert(cur_page()->graph==GR_GLOBAL);
     press(B_HOME);
     for(unsigned i=0;i<NPAGES;i++)
-        if(PAGES[i].graph==GR_SONG || PAGES[i].graph==GR_MOD || PAGES[i].graph==GR_TRACK_EQ)assert(!page_visible(i));
+        if(PAGES[i].graph==GR_SONG || PAGES[i].graph==GR_MOD || (PAGES[i].graph==GR_TRACK_EQ && PAGES[i].id[0]!=P_EQ_G0))assert(!page_visible(i));
     song.playing=1;
     int16_t old=TSEL->p[P_EQ_G0];TSEL->p[P_EQ_G0]=3;
     mode_hold();assert(ui.home && groove_tabs()==MTAB_COUNT && song.playing);
@@ -94,6 +94,22 @@ static double clean_response(int freq,int level,int hiss,int rumble,int gate,int
     return sqrt(processed/dry);
 }
 static void verify_rack(void){
+    for(int m=1;m<AE_COUNT;m++)for(int n=0;n<2;n++){
+        eq_reset(1);ae_mode[1]=m;
+        int32_t buf[CTL];
+        for(int i=0;i<800;i++){
+            for(int j=0;j<CTL;j++)buf[j]=8000*sin(6.283185307*(n?10000:60)*(i*CTL+j)/44100.);
+            track_eq(&trk[1],buf,0,CTL);
+        }
+        assert(ae[1].lift[n]<-512 && ae[1].lift[!n]>128);
+        for(int j=0;j<4;j++)assert(!trk[1].p[P_EQ_G0+j]);
+    }
+    ae_mode[1]=0;
+    int32_t orig[CTL],processed[CTL];
+    for(int j=0;j<CTL;j++)orig[j]=processed[j]=j*111-3000;
+    track_eq(&trk[1],processed,0,CTL);
+    assert(!memcmp(orig,processed,sizeof orig));eq_reset(1);
+    puts("PASS adaptive EQ responds to bass and treble, preserves manual gains and bypasses exactly");
     assert(clean_response(1000,5000,0,0,0,0)==1.0);
     assert(clean_response(262,5000,60,12,20,52)>0.95);
     assert(clean_response(10000,5000,60,12,20,52)<0.4);
@@ -180,7 +196,22 @@ static void stage_test(const char *board){
         if(i<3)assert(rack_knob[song.sel][i+1]);
     }
     assert(!groove_advanced && !groove_clean(cur_page()));
+    dial(EN_SELECT,1);assert(live_eq(cur_page()));
+    int16_t *g=&TSEL->p[P_EQ_G0];
+    for(int i=0;i<4;i++)g[i]=0;
+    dial(EN_K1,3);dial(EN_K2,-2);dial(EN_K3,4);
+    assert(g[0]==3 && g[1]==-2 && g[2]==-2 && g[3]==4);
+    for(int m=1;m<AE_COUNT;m++){dial(EN_K4,1);assert(ae_mode[0]==m);}
+    dial(EN_K4,1);assert(ae_mode[0]==AE_PUNCH);
+    frames(3000);capture(board,"eq");
+    mode_hold();assert(!live_eq(cur_page()) && cur_page()->graph==GR_TRACK_EQ);
+    dial(EN_K2,2);assert(g[1]==0 && g[2]==-2);
+    mode_hold();assert(live_eq(cur_page()));dial(EN_K2,1);assert(g[1]==1 && g[2]==-1);
+    groove_shift_dial(EN_K4,1);assert(!ae_mode[0] && g[3]==4);
+    for(int j=0;j<3;j++)groove_shift_dial(EN_K1+j,1);
+    for(int j=0;j<4;j++)assert(!g[j]);
     dial(EN_SELECT,1);assert(cur_page()->graph==GR_FX);
+    dial(EN_SELECT,-1);assert(live_eq(cur_page()));
     dial(EN_SELECT,-1);assert(groove_quick(cur_page()) && !groove_clean(cur_page()));
     mode_hold();assert(groove_advanced);
     dial(EN_SELECT,1);assert(groove_clean(cur_page()));
@@ -194,7 +225,7 @@ static void stage_test(const char *board){
     for(int i=0;i<NPAGES && !groove_clean(cur_page());i++)dial(EN_SELECT,1);
     assert(groove_clean(cur_page()));
     for(int j=0;j<4;j++)assert(clean_knob[0][j]==nr[j]);
-    puts("PASS two LIVE FX pages and FULL-only Noise Reduce with settings retained");
+    puts("PASS three LIVE FX pages and FULL-only Noise Reduce with settings retained");
     for(int j=0;j<4;j++){groove_shift_dial(EN_K1+j,1);assert(!clean_knob[0][j]);}
     mode_hold();assert(ui.home);groove_shift_dial(EN_PRESET,1);assert(cur_page()->graph==GR_BROWSE && list_mode()==1);
     dial(EN_K3,1);assert(preset_favorite());dial(EN_K4,1);assert(groove_favs && list_mode()==1);
@@ -204,6 +235,7 @@ static void stage_test(const char *board){
     dial(EN_K4,-1);assert(!groove_favs);press(B_HOME);
     puts("PASS chord, scale, arp 2, quick FX, resets, category and favourites");
     track_select(2);host_preset(TSEL,0,1);press(B_HOME);
+    frames(1500);capture(board,"idle");
     for(int i=0;i<3;i++)trk_note_on(TSEL,60+(int[]){0,4,7}[i],99);
     int32_t buf[CTL*2];for(int i=0;i<480;i++){mix_block(buf,CTL);for(int j=0;j<CTL;j++)scope_buf[scope_w++ & (SCOPE_N-1)]=(buf[j*2]+buf[j*2+1])>>1;}
     frames(1400);capture(board,"notes");press(B_HOME);
@@ -211,7 +243,10 @@ static void stage_test(const char *board){
         TSEL->p[pg1[j]]=34+j*8;
         rack_knob[2][j]=j==2?-56:77;clean_knob[2][j]=nr[j];
     }
+    ae_mode[2]=AE_CLEAR;
     for(int i=0;i<200;i++)mix_block(buf,CTL);
+    assert(ae[2].profile==AE_CLEAR && !ae[0].profile);
+    ae_mode[2]=AE_OFF;
     assert(clean_state[2].peak && rack[2].pw && rack[2].shared.w && rack[2].cw && rack[2].fw && !rack[0].running);
     puts("PASS concurrent FX 1, 2 and 3 on selected track");
     track_select(0);TSEL->p[P_SLEN]=16;
@@ -358,7 +393,7 @@ int main(int argc,char **argv){
         press(B_SEQ);assert(grid_on() && ui.lane==1);ui.lane=2;
         press(B_SEQ);assert(cur_page()->graph==GR_LANES && page_lane()==2);
         static project_t q;static project_store_t record;
-        clean_knob[3][0]=60;clean_knob[3][3]=52;rack_knob[3][2]=-84;rack_knob[3][1]=104;
+        ae_mode[3]=AE_WARM;TSEL->p[P_EQ_G1]=5;clean_knob[3][0]=60;clean_knob[3][3]=52;rack_knob[3][2]=-84;rack_knob[3][1]=104;
         project_capture(&q);
         assert(proj_pack4(&record,&q,&PROJ_SKF8));
         assert(proj_unpack4(&q,record.raw,&PROJ_SKF8));
@@ -370,7 +405,8 @@ int main(int argc,char **argv){
         for(int i=0;i<3;i++)TSEL->p[ids[i]]=0;
         memset(rack_knob,0,sizeof rack_knob);
         memset(clean_knob,0,sizeof clean_knob);
-        project_load(1);
+        ae_mode[3]=AE_OFF;TSEL->p[P_EQ_G1]=0;
+        project_load(1);assert(ae_mode[3]==AE_WARM && trk[3].p[P_EQ_G1]==5);
         assert(clean_knob[3][0]==60 && clean_knob[3][3]==52);
         assert(rack_knob[3][2]==-84 && rack_knob[3][1]==104);
         assert(groove_punch[3][1]==q.punch[3][1]);

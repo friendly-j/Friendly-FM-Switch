@@ -175,3 +175,4 @@ sub('evolve_draw.c','if (!ui.force && previous == sig)', 'sig+=song.g[G_BPM]*421
 
 # Hide only the editor. The per-track audio path stays active in LIVE.
 sub('ui.c','case GR_INS:return pg->id[0]==P_IMIX;', 'case GR_INS:return groove_quick(pg) && !groove_clean(pg);')
+exec(Path(__file__).with_name("live_eq.py").read_text())
