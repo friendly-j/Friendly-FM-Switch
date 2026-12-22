@@ -57,6 +57,40 @@ static void groove_shift_dial(int role,int steps){
     fm1_in.buttons|=b;host_pressed|=b;frame();dial(role,steps);
     fm1_in.buttons&=~b;frame();assert(!ui.menu);
 }
+#include <math.h>
+static double rack_test(int ph,int fl,int cut,int cr,int freq,int use_old){
+    int32_t b[CTL];
+    double energy=0,error=0;
+    ins_t old={0};old.type=IT_CRUSH;
+    static track_t ref;
+    ref.p[P_IA]=76;ref.p[P_IB]=96;ref.p[P_IC]=64;
+    memset(&rack[0],0,sizeof rack[0]);
+    int8_t v[4]={ph,fl,cut,cr};
+    memcpy(rack_knob[0],v,4);
+    for(int i=0;i<500;i++){
+        int32_t dry[CTL];
+        for(int j=0;j<CTL;j++)dry[j]=b[j]=5000*sin(6.283185307*freq*(i*CTL+j)/44100.);
+        if(use_old)ins_drive(&old,&ref,b,CTL,32768);
+        else rack_run(0,b,CTL);
+        if(i>40)for(int j=0;j<CTL;j++){
+            double d=b[j]-dry[j];error+=d*d;energy+=(double)b[j]*b[j];
+        }
+    }
+    return cr?sqrt(error):sqrt(energy);
+}
+static void verify_rack(void){
+    double lp=rack_test(0,0,-127,0,60,0)/rack_test(0,0,-127,0,6000,0);
+    double hp=rack_test(0,0,127,0,6000,0)/rack_test(0,0,127,0,60,0);
+    double ratio=rack_test(0,0,0,127,440,0)/rack_test(0,0,0,127,440,1);
+    printf("LP low/high %.1f HP high/low %.1f Crush error ratio %.2f\n",lp,hp,ratio);
+    assert(lp>10 && hp>10 && ratio>1.25);
+    double full=rack_test(99,110,-64,100,440,0);
+    assert(full!=rack_test(0,110,-64,100,440,0));
+    assert(full!=rack_test(99,0,-64,100,440,0));
+    assert(full!=rack_test(99,110,0,100,440,0));
+    assert(full!=rack_test(99,110,-64,0,440,0));
+    memset(rack_knob,0,sizeof rack_knob);memset(rack,0,sizeof rack);
+}
 static void stage_test(const char *board){
     ui_power_on();frame();ui_prefs&=~PREF_BPM_LOCK;
     song.g[G_BPM]=2;dial(EN_SELECT,-1);dial(EN_SELECT,-1);
@@ -82,11 +116,19 @@ static void stage_test(const char *board){
     press(B_HOME);press(B_ARP);assert(cur_page()->graph==GR_ARP);
     dial(EN_SELECT,1);assert(cur_page()->graph==GR_ARP2);
     press(B_HOME);press(B_FX);assert(cur_page()->graph==GR_FX);
+    int pg1[]={P_DIST,P_CHOR,P_DLY,P_REV},held[4],type=TSEL->p[P_ITYPE];
+    for(int i=0;i<4;i++){dial(EN_K1+i,3);held[i]=TSEL->p[pg1[i]];}
     dial(EN_SELECT,1);assert(groove_quick(cur_page()));
+    for(int i=0;i<4;i++)dial(EN_K1+i,i==2?-12:12+i*4);
+    for(int i=0;i<4;i++){assert(rack_knob[song.sel][i]);assert(TSEL->p[pg1[i]]==held[i]);}
+    assert(TSEL->p[P_ITYPE]==type);
+    frames(1200);capture(board,"fx2");
+    dial(EN_K3,-40);assert(rack_knob[song.sel][2]==-127);
+    dial(EN_K3,32);assert(rack_knob[song.sel][2]==0);
+    dial(EN_K3,32);assert(rack_knob[song.sel][2]==127);
     for(int i=0;i<4;i++){
-        dial(EN_K1+i,12);assert(TSEL->p[P_ITYPE]==groove_fx[i]);
-        if(!i)capture(board,"fx2");
-        groove_shift_dial(EN_K1+i,1);assert(!TSEL->p[P_ITYPE]);
+        groove_shift_dial(EN_K1+i,1);assert(!rack_knob[song.sel][i]);
+        if(i<3)assert(rack_knob[song.sel][i+1]);
     }
     press(B_HOME);groove_shift_dial(EN_PRESET,1);assert(cur_page()->graph==GR_BROWSE && list_mode()==1);
     dial(EN_K3,1);assert(preset_favorite());dial(EN_K4,1);assert(groove_favs && list_mode()==1);
@@ -114,13 +156,19 @@ static void stage_test(const char *board){
 }
 int main(int argc,char **argv){
     setvbuf(stdout,NULL,_IONBF,0);
-    if(argc==3){stage_test(argv[1]);return 0;}
+    if(argc==3){verify_rack();stage_test(argv[1]);return 0;}
     ui_power_on();draw_splash();capture(argv[1],"boot");ui.force=1;frame();
     assert(NTRK==8 && ui.home);
     assert(palette_from_stored(UI_THEME_TAG+2)==1);
     menu_put(MI_COLOR,0);
     assert(menu_get(MI_COLOR)==0 && T_TEXT==0xffff && !ux.light);
     assert(palette_stored_ok(palette_to_stored(2)) && palette_from_stored(palette_to_stored(2))==2);
+    for(int i=0;i<6;i++){
+        menu_put(MI_COLOR,i);assert(menu_get(MI_COLOR)==i);
+        assert(palette_stored_ok(palette_to_stored(i)) && palette_from_stored(palette_to_stored(i))==i);
+        assert(T_TRK(4)==0xfb77 && T_TRK(0)==0xfac7 && T_THEME!=T_ACCENT);
+    }
+    menu_put(MI_COLOR,0);
     mode_test(argv[1]);
     track_select(4);
     for(unsigned i=0;i<NTRK;i++)for(unsigned j=i%4;j<16;j+=i+2)trk[i].step[j].hit=1;
@@ -232,6 +280,7 @@ int main(int argc,char **argv){
         press(B_SEQ);assert(grid_on() && ui.lane==1);ui.lane=2;
         press(B_SEQ);assert(cur_page()->graph==GR_LANES && page_lane()==2);
         static project_t q;static project_store_t record;
+        rack_knob[3][2]=-84;rack_knob[3][1]=104;
         project_capture(&q);
         assert(proj_pack4(&record,&q,&PROJ_SKF8));
         assert(proj_unpack4(&q,record.raw,&PROJ_SKF8));
@@ -241,7 +290,9 @@ int main(int argc,char **argv){
         assert(!project_save(1));
         groove_punch[3][1]=0;
         for(int i=0;i<3;i++)TSEL->p[ids[i]]=0;
+        memset(rack_knob,0,sizeof rack_knob);
         project_load(1);
+        assert(rack_knob[3][2]==-84 && rack_knob[3][1]==104);
         assert(groove_punch[3][1]==q.punch[3][1]);
         for(int i=0;i<3;i++)assert(q.t[3].p[ids[i]]==trk[3].p[ids[i]]);
     }

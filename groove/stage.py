@@ -307,3 +307,4 @@ every('eng_analog.c','s = y << 1;', 's = y * 2;')
 for value in ('fx.cho_y','yl','yr','cho_read(cho_sweep(0u, fx.cho_ph, depth))'):
     every('fx.c',value+' << 1',value+' * 2')
 sub('fm6_core.c','fm6_sin((int32_t)(l->phase >> 8)) << 8','fm6_sin((int32_t)(l->phase >> 8)) * 256')
+exec(Path(__file__).with_name("rack.py").read_text())
