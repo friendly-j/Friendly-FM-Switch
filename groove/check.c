@@ -97,5 +97,41 @@ int main(int argc,char **argv){
     assert(chain_summary_total(0)==256);
     press(B_OCTDN);
     assert(chain_summary_total(0)==256);
+
+    go_home();ui.home_scope=0;track_select(4);frame();
+    for(int i=TSEL->p[P_SLEN];i>1;i--)dial(EN_K3,-1);
+    for(int i=1;i<=128;i++){
+        if(i>1)dial(EN_K3,1);
+        if(chain_summary_total(4)!=i)printf("expected %d got %u\n",i,chain_summary_total(4));
+        assert(chain_summary_total(4)==i);
+    }
+    frames(1200);capture(argv[1],"home");
+    song.playing=1;dial(EN_K3,-1);song.playing=0;assert(chain_summary_total(4)==128);
+    for(int i=127;i>=1;i--){dial(EN_K3,-1);assert(chain_summary_total(4)==i);}
+    for(unsigned e=0;e<2;e++){
+        go_home();track_select(3);host_preset(TSEL,e?ENGI_DRUMX:ENGI_DRUM,0);frame();
+        press(B_EDIT);assert(!ui.home && cur_page()->graph==GR_LANES);
+        *page_lane_p()=0;dial(EN_SELECT,1);assert(page_lane()==1);
+        int v=TSEL->p[P_LN0+1],p=TSEL->p[P_LTUNE0+1],d=TSEL->p[P_LDECAY0+1],a=groove_punch[3][1];
+        dial(EN_K1,-1);dial(EN_K2,1);dial(EN_K3,1);dial(EN_K4,-1);
+        printf("controls %d %d %d %d\n",TSEL->p[P_LN0+1]-v,groove_punch[3][1]-a,TSEL->p[P_LTUNE0+1]-p,TSEL->p[P_LDECAY0+1]-d);
+        assert(TSEL->p[P_LN0+1]<v && groove_punch[3][1]>a && TSEL->p[P_LTUNE0+1]>p && TSEL->p[P_LDECAY0+1]<d);
+        frames(1200);capture(argv[1],e?"drumx":"editor");
+        press(B_SEQ);assert(grid_on() && ui.lane==1);ui.lane=2;
+        press(B_SEQ);assert(cur_page()->graph==GR_LANES && page_lane()==2);
+        static project_t q;static project_store_t record;
+        project_capture(&q);
+        assert(proj_pack4(&record,&q,&PROJ_SKF8));
+        assert(proj_unpack4(&q,record.raw,&PROJ_SKF8));
+        assert(q.punch[3][1]==groove_punch[3][1]);
+        int ids[]={P_LN0+1,P_LTUNE0+1,P_LDECAY0+1};
+        for(int i=0;i<3;i++)assert(q.t[3].p[ids[i]]==TSEL->p[ids[i]]);
+        assert(!project_save(1));
+        groove_punch[3][1]=0;
+        for(int i=0;i<3;i++)TSEL->p[ids[i]]=0;
+        project_load(1);
+        assert(groove_punch[3][1]==q.punch[3][1]);
+        for(int i=0;i<3;i++)assert(q.t[3].p[ids[i]]==trk[3].p[ids[i]]);
+    }
     printf("PASS %s\n",argv[1]);
 }

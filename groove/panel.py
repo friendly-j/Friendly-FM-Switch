@@ -123,6 +123,8 @@ sub('params.c','{"LANES", FAM_EDIT','{"DRUMS", FAM_EDIT')
 f='ui_input.c'
 sub(f,'if (b == B_EDIT) {\n        const sheet_t *sh;', '''if(drum_track(TSEL) && !lock_held() && (b==B_SEQ || (b==B_EDIT && (ui.home || cur_page()->fam!=FAM_EDIT)))){
         uint32_t g=b==B_SEQ && !grid_on()?GR_ROLL:GR_LANES;
+        if(grid_on())*page_lane_p()=ui.lane;
+        else if(!ui.home && cur_page()->graph==GR_LANES)ui.lane=page_lane();
         for(uint32_t i=0;i<NPAGES;i++)if(PAGES[i].graph==g){
             ui.home=0;ui.page=i;ui.fam_last[PAGES[i].fam]=i;page_entered();ui.force=1;return 1;
         }
