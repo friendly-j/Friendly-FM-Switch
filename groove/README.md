@@ -36,11 +36,31 @@ In SEQ the tempo sits next to the mode name. PRESETS switches tracks. ALGORITHM 
 
 On the playing notes screen, short note lists use double-size lettering. Wider chords automatically use a smaller font or wrap to two lines.
 
+### LIVE EQ
+
+![LIVE EQ with Punch selected](fm1-eq.png) ![Idle playing notes view](fm1-idle.png)
+
+In LIVE, press FX and turn SELECT to page 3. K1 adjusts Low, K2 adjusts Mid and K3 adjusts High. Each band has a range of −12 to +12 dB. Mid moves both FULL mid bands together, keeping their relative settings. If they differ, MID AVG shows their average rounded towards zero. Use FULL for separate mid gains and all four centre frequencies.
+
+K4 chooses a per-track Auto EQ profile. The curve shows the combined response. The knob values always show your manual adjustments. Hold Shift and turn K4 to return to OFF. Shift-turning K2 resets both mid bands.
+
+| K4 | Starting sound |
+| --- | --- |
+| OFF | Manual EQ only |
+| BAL | Neutral balance |
+| WARM | More low end and less treble |
+| CLEAR | Less low-mid buildup and more presence |
+| PUNCH | Stronger bass with a low-mid cut |
+
+Every active profile measures bass and treble against the incoming track roughly every 93 ms. It gradually trims excess energy by up to 3 dB and adds up to 1 dB to weak bands. The combined gain stays within ±12 dB per filter. Auto EQ remains active when switching to FULL. Projects store the selected profile per track. New and older projects without a saved profile start with Auto EQ off.
+
+The playing-notes screen keeps the waveform and keyboard visible while idle. Note names appear as you play.
+
 ### Noise reduction
 
 ![FX page one](fm1-fx1.png) ![FX page three](fm1-noise.png)
 
-In FULL, press FX and use SELECT to reach NOISE REDUCE on page 3. LIVE shows only the first two FX pages. Switching back to LIVE keeps the noise reduction settings active. Cleanup is per track and saved in the project. New projects start with the three processing controls off. Shift-turn each to reset it. Release sets how slowly the gate responds to a fading sound and has no effect on its own.
+In FULL, press FX and use SELECT to reach NOISE REDUCE on page 3. LIVE has 3 BAND EQ in this position. Switching back to LIVE keeps the noise reduction settings active. Cleanup is per track and saved in the project. New projects start with the three processing controls off. Shift-turn each to reset it. Release sets how slowly the gate responds to a fading sound and has no effect on its own.
 
 | Control | Plain piano starting point | Adjustment |
 | --- | --- | --- |
@@ -55,7 +75,7 @@ These are suggested settings based on a simulated middle C. The filters also aff
 
 Page 1 controls DISTORT, Chorus, Delay and Reverb. Turn SELECT to FX page 2. The four meters show independent amounts for the selected track. Start with Phaser at 30%, Flanger at 20% and Crush at 65%. Turn Filter left to soften the top end or right to thin out the bass. Centre is dry for the filter. Crush adds drive and reduces both bit depth and sample rate as you turn it up.
 
-The signal runs through Noise Reduce → DISTORT → Phaser → Flanger → Crush → Filter → the existing FULL insert. The chorus, delay and reverb sends receive the processed sound. Projects save these four new amounts per track. A previous build's single effect may still be active under FULL → FX → INSERT. Set that insert to OFF for a clean comparison. Back up projects before testing. Running all effects on many tracks increases processor load, which has only been tested in simulation.
+The signal runs through track EQ → Noise Reduce → DISTORT → Phaser → Flanger → Crush → Filter → the existing FULL insert. The chorus, delay and reverb sends receive the processed sound. Projects save these four new amounts per track. A previous build's single effect may still be active under FULL → FX → INSERT. Set that insert to OFF for a clean comparison. Back up projects before testing. Running all effects on many tracks increases processor load, which has only been tested in simulation.
 
 The internal tempo range is 10–240 BPM. At 10 BPM a quarter note takes six seconds and a straight sixteenth takes 1.5 seconds. External MIDI clock and tap detection retain their original limits. Maximum delay is now 1.434 seconds, about 52 ms shorter than before. This frees 4,608 bytes for independent effects while preserving the 8 KiB pool reserve.
 
@@ -125,13 +145,13 @@ The overlay edits the disposable checkout once. The two test programs exercise r
 
 The Linux workflow attempts FM-1 and SMK-37 Pro builds independently. Both panels are simulated only. No hardware validation, persistence guarantee, or release. SDK files are in the pinned tree. The Linux build uses Sillage's external compiler download and original size checks. Never install this experimental build as an official Sillage release.
 
-## Simulator evidence • 22 December 2026
+## Simulator evidence • 23 December 2026
 
 | Drums | CHAIN at 128 steps |
 | --- | --- |
 | ![Kit grid](fm1-kits.png) | ![Two linked 64-step parts](fm1-chain.png) |
 
-Both host targets passed rapid tempo changes, BPM lock, category and page changes, stepping through the full DRUMS list, HOME exit, 16/32/64/128 cycling, live resizing across the 64-step boundary and preservation of three- and four-part lengths. Both targets now have 70 drum entries. The Pro keeps STUDIO DRY after its original DRUM presets.
+Both host simulations verified the idle display, all four adaptive profiles, EQ bypass, project reload, a background resize with a different track selected, and an eight-track effects stress render. These tests do not measure physical CPU load. Both host targets passed rapid tempo changes, BPM lock, category and page changes, stepping through the full DRUMS list, HOME exit, 16/32/64/128 cycling, live resizing across the 64-step boundary and preservation of three- and four-part lengths. Both targets now have 70 drum entries. The Pro keeps STUDIO DRY after its original DRUM presets.
 
 Compared against [Skiff](https://github.com/illuminus5/skiff/tree/8df2d05dd7ded400a22a272ad514db3619814a8b). All 13 DRUM and 10 DRUM-X rows, the eight factory DX_KITS and first ten kit mappings are present. This checks selections and parameters, not sound reproduction. No duplicate bank added.
 

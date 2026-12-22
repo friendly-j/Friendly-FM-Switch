@@ -236,9 +236,14 @@ static void stage_test(const char *board){
     puts("PASS chord, scale, arp 2, quick FX, resets, category and favourites");
     track_select(2);host_preset(TSEL,0,1);press(B_HOME);
     frames(1500);capture(board,"idle");
+    for(int y=32;y<70;y++)for(int x=16;x<224;x++)assert(host_screen[y*240+x]==host_screen[32*240+16]);
     for(int i=0;i<3;i++)trk_note_on(TSEL,60+(int[]){0,4,7}[i],99);
     int32_t buf[CTL*2];for(int i=0;i<480;i++){mix_block(buf,CTL);for(int j=0;j<CTL;j++)scope_buf[scope_w++ & (SCOPE_N-1)]=(buf[j*2]+buf[j*2+1])>>1;}
-    frames(1400);capture(board,"notes");press(B_HOME);
+    frames(1400);capture(board,"notes");
+    int lit=0;
+    for(int y=32;y<70;y++)for(int x=16;x<224;x++)lit+=host_screen[y*240+x]!=host_screen[32*240+16];
+    assert(lit>500);press(B_HOME);
+    puts("PASS idle text area clear, notes appear when played");
     for(int j=0;j<4;j++){
         TSEL->p[pg1[j]]=34+j*8;
         rack_knob[2][j]=j==2?-56:77;clean_knob[2][j]=nr[j];
@@ -261,6 +266,34 @@ static void stage_test(const char *board){
     dial(EN_K3,-1);seq_tick(TSEL,div_samples(2));frame();
     seq_stop();frame();assert(chain_summary_total(0)==63);
     puts("PASS playing resize from 16 through 65 and back to 63");
+    track_select(1);TSEL->p[P_SLEN]=32;ui.cursor=23;
+    groove_resize_part(0,0,-55);
+    assert(trk[0].p[P_SLEN]==8 && ui.cursor==23);
+    puts("PASS background resize preserves selected cursor");
+    for(int k=0;k<NTRK;k++){
+        track_select(k);
+        host_preset(TSEL,0,1);
+        TSEL->p[P_SPRD]=80;
+        ae_mode[k]=1+k%4;
+        for(int j=0;j<4;j++){
+            rack_knob[k][j]=j==2 && k%2?-110:112;
+            clean_knob[k][j]=60;
+            TSEL->p[pg1[j]]=85;
+            TSEL->p[P_EQ_G0+j]=(k%2?12:-12);
+        }
+        for(int j=0;j<3;j++)trk_note_on(TSEL,40+3*k+j*4,110);
+    }
+    for(int i=0;i<1200;i++){
+        if(i%80==0){
+            fx_lowcut=(i/80)%3;
+            for(int k=0;k<NTRK;k++){
+                ae_mode[k]=(k+i/80)%AE_COUNT;
+                rack_knob[k][2]=-rack_knob[k][2];
+            }
+        }
+        mix_block(buf,CTL);
+    }
+    puts("PASS eight-track stacked FX and EQ stress render");
 }
 int main(int argc,char **argv){
     setvbuf(stdout,NULL,_IONBF,0);

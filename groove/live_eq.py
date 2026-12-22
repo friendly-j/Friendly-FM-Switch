@@ -130,3 +130,6 @@ sub(f,'memset(q->clean_values,0,sizeof q->clean_values);','''uint32_t ae_at=at+4
 sub(f,'memcpy(p->clean_values,clean_knob,sizeof clean_knob);','memcpy(p->clean_values,clean_knob,sizeof clean_knob);memcpy(p->auto_eq,ae_mode,NTRK);')
 sub(f,'memcpy(clean_knob,p->clean_values,sizeof clean_knob);','memcpy(clean_knob,p->clean_values,sizeof clean_knob);memcpy(ae_mode,p->auto_eq,NTRK);')
 sub(f,'memset(clean_knob,0,sizeof clean_knob);','memset(clean_knob,0,sizeof clean_knob);memset(ae_mode,0,NTRK);')
+# A queued resize may finish after the player has changed tracks.
+sub('chain_simple.c','  ui.cursor%=(uint32_t)trk[k].p[P_SLEN];','  if(k==song.sel)ui.cursor%=(uint32_t)trk[k].p[P_SLEN];')
+sub('chain_simple.c','trk[k].p[P_SLEN]=n;motion_rebase(&trk[k]);','trk[k].p[P_SLEN]=n;motion_rebase(&trk[k]);if(k==song.sel)ui.cursor%=n;')
