@@ -4,13 +4,19 @@ GPL-3.0-only. Overlay for [Sillage 3.9.1](https://github.com/lelacnoir-lab/Silla
 
 ## LIVE and FULL
 
-The instrument starts in LIVE on each boot. Hold LFO alone for three seconds to switch either way. On the Pro use NOTE REPEAT. Release before turning a knob. Tapping opens LFO and turning a parameter knob while holding uses the existing momentary control. HOME, PLAY and the OCT buttons keep their normal behaviour. Switch on an ordinary page with menus, dialogs and held layers closed. The top bar names the mode even with hints off. LIVE uses white text on dark panels. FULL uses black text on light panels. The white battery indicator has a dark backing.
+The instrument starts in LIVE on each boot. Hold LFO alone for 1.5 seconds to switch either way. On the Pro use NOTE REPEAT. Release before turning a knob. Tapping opens LFO and turning a parameter knob while holding uses the existing momentary control. HOME, PLAY and the OCT buttons keep their normal behaviour. Switch on an ordinary page with menus, dialogs and held layers closed. The top bar names the mode even with hints off. LIVE uses white text on dark panels. FULL uses black text on light panels. The white battery indicator has a dark backing.
 
 ![Startup](fm1-boot.png) ![Live](fm1-contrast.png) ![Full](fm1-advanced.png)
 
 LIVE keeps the overview, preset browser, drum editor, basic engine controls, main envelope where available, first LFO, FX mix, scale and chord, arp, notes, pattern timing, mixer, tempo, pattern bank and projects. SELECT on NOTES still visits linked parts when stopped. The menu shows Display, Control and Audio. Performance shortcuts stay active.
 
 FULL restores the full page list and System and MIDI tabs. Switching back hides deeper pages and returns to HOME if the current page is hidden. Switching does not reset sound settings, mute, tempo, playback, routing or patterns.
+
+LIVE has a bright blue label and yellow star. FULL has a bright red label. LIVE gives all eight tracks the full height below the header. The knobs still work and show temporary values. FULL keeps the extra rows. A muted track or one at zero level keeps its name in bright red.
+
+![Muted and zero-level tracks](fm1-muted.png)
+
+The square means stopped and the triangle means playing. The selected track starts at 1.1 (bar 1, beat 1), counting four steps per beat and 16 per bar. P066 means factory preset 66 in the browser order.
 
 ### Performance controls
 
@@ -32,7 +38,7 @@ Hold HOME for Shift on the FM-1. On the Pro you can use KNOB BANK. K1 to K4 run 
 
 ![LIVE sequencer](fm1-seq.png) ![FULL sequencer](fm1-seq-full.png)
 
-In SEQ the tempo sits next to the mode name. PRESETS switches tracks. ALGORITHM moves the step cursor on NOTES and FEEL. Hold Shift and turn ALGORITHM to extend the selection. On other SEQ pages ALGORITHM takes the former PRESETS action, such as changing direction on PATTERN. On the Pro the corresponding controls are K4 for tracks and K3 for steps. Outside SEQ the two knobs keep their usual assignments.
+In LIVE, tap SEQ once on NOTES to open FEEL and again to return. SELECT can still move between linked halves. In SEQ the tempo sits next to the mode name. PRESETS switches tracks. ALGORITHM moves the step cursor on NOTES and FEEL. Hold Shift and turn ALGORITHM to extend the selection. On other SEQ pages ALGORITHM takes the former PRESETS action, such as changing direction on PATTERN. On the Pro the corresponding controls are K4 for tracks and K3 for steps. Outside SEQ the two knobs keep their usual assignments.
 
 On the playing notes screen, short note lists use double-size lettering. Wider chords automatically use a smaller font or wrap to two lines.
 
@@ -52,7 +58,7 @@ K4 chooses a per-track Auto EQ profile. The curve shows the combined response. T
 | CLEAR | Less low-mid buildup and more presence |
 | PUNCH | Stronger bass with a low-mid cut |
 
-Every active profile measures bass and treble against the incoming track roughly every 93 ms. It gradually trims excess energy by up to 3 dB and adds up to 1 dB to weak bands. The combined gain stays within ±12 dB per filter. Auto EQ remains active when switching to FULL. Projects store the selected profile per track. New and older projects without a saved profile start with Auto EQ off.
+Every active profile measures bass and treble against the incoming track roughly every 93 ms. It gradually trims excess energy by up to 5 dB and adds up to 3 dB to weak bands. The combined gain stays within ±12 dB per filter. Auto EQ remains active when switching to FULL. Projects store the selected profile per track. New and older projects without a saved profile start with Auto EQ off.
 
 The playing-notes screen keeps the waveform and keyboard visible while idle. Note names appear as you play.
 
@@ -100,7 +106,7 @@ These use the existing shared reverb. Rock Arena does not change the project's g
 
 ![Palette menu](fm1-palette.png)
 
-Under DISPLAY → PALETTE choose BLUE / RED (default), MINT / PLUM or LILAC / RUST. Both colours are visible. LIVE uses the first for values and the second for accents such as the mode underline. FULL swaps them. NUIT, CLAIR and DARK CONTRAST keep their original background in both modes. All six use the same eight Skiff track colours. The browser highlights your selected preset in its track colour.
+Under DISPLAY → PALETTE choose BLUE / RED (default), MINT / PLUM or LILAC / RUST. Both colours are visible. LIVE uses the first for values and the second for accents on the controls. FULL swaps them. NUIT, CLAIR and DARK CONTRAST keep their original background in both modes. All six use the same eight Skiff track colours. The browser highlights your selected preset in its track colour.
 
 | Blue / Red | Mint / Plum | Lilac / Rust |
 | --- | --- | --- |
@@ -139,7 +145,7 @@ The overlay edits the disposable checkout once. The two test programs exercise r
 - HOME K1 controls swing, K2 volume, K3 track length and K4 pan. Turn K3 during playback or while stopped for 1–128 steps. Changes take effect at step boundaries. Stop playback before saving. At 65 a second pattern is needed. Keep free pattern slots. Use SELECT on NOTES while stopped to move between parts. The overview shows the current 16 steps. Song arrangements, polymeter and longer chains have their own controls.
 - On a drum track tap EDIT, turn SELECT to pick one of eight sounds, then adjust Level, Punch, Pitch and Decay with K1–K4. Punch changes the initial transient over 32 audio blocks and can affect peak level. Zero keeps the original response. SEQ switches between kit and grid. EDIT again from the kit continues through advanced pages. Armed step deletion and held-step shortcuts still take priority.
 - Punch is saved by track and lane in the reserved space after PM01 in SKF5 projects. Previous zero-filled records give neutral punch. Older firmware may discard punch on resave. Back up existing projects.
-- HOME SELECT adjusts tempo one BPM per detent. New settings default to unlocked. Existing BPM lock remains effective. GLO + SELECT retains acceleration.
+- HOME SELECT adjusts tempo one BPM per detent. New settings default to unlocked. Older saved locks clear once on upgrade. You can lock tempo again in settings. GLO + SELECT retains acceleration.
 - HOME PRESETS changes sound and opens eight tiles. PRESETS browses, K1 filters, K2 loads the first sound of the adjacent page, K3 toggles favourite by direction and K4 controls FAV ONLY in LIVE or selects an engine in FULL. Play normally to audition, tap HOME to exit. Selecting a sound changes the track immediately.
 - On SEQ → CHAIN while stopped, OCT− cycles 16, 32, 64 and 128. OCT+ edits the selected part. The two 64-step parts use native Sillage chaining. K1–K4 still support custom lengths. Three- and four-part chains keep manual controls.
 
@@ -150,6 +156,8 @@ The Linux workflow attempts FM-1 and SMK-37 Pro builds independently. Both panel
 | Drums | CHAIN at 128 steps |
 | --- | --- |
 | ![Kit grid](fm1-kits.png) | ![Two linked 64-step parts](fm1-chain.png) |
+
+The preset test changes sounds 932 times per panel during eight-track playback with memory and arithmetic checks enabled. This does not reproduce hardware interrupt timing. If a device stops on the crash screen, photograph all codes and note the track, preset and direction of scrolling.
 
 Both host simulations verified the idle display, all four adaptive profiles, EQ bypass, project reload, a background resize with a different track selected, and an eight-track effects stress render. These tests do not measure physical CPU load. Both host targets passed rapid tempo changes, BPM lock, category and page changes, stepping through the full DRUMS list, HOME exit, 16/32/64/128 cycling, live resizing across the 64-step boundary and preservation of three- and four-part lengths. Both targets now have 70 drum entries. The Pro keeps STUDIO DRY after its original DRUM presets.
 
