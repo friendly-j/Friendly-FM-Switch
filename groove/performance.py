@@ -132,7 +132,7 @@ sub('ui_input.c','ui_message(groove_advanced?"ADVANCED":"LIVE");','/* Persistent
 every('ui_draw.c','groove_advanced?"ADVANCED   LFO 3S":"LIVE   LFO 3S"','"MODE   LFO 3S"')
 every('ui_draw.c','groove_advanced?"ADVANCED   REPEAT 3S":"LIVE   REPEAT 3S"','"MODE   REPEAT 3S"')
 # Draw the Friendly Groove waveform and smile directly on the LCD canvas.
-change('ui_draw.c','/* The power-on splash','static void draw_uboot(void)', '''static void draw_splash(void){
+change('ui_draw.c','static const char *const SPLASH_LINES[]','static void draw_uboot(void)', '''static void draw_splash(void){
     const uint16_t bg=RGB(5,12,22), blue=RGB(122,210,255);
     static const uint8_t bars[]={10,26,44,22,60,32,16,32,60,22,44,26,10};
     lcd_fill(0,0,240,240,bg);
