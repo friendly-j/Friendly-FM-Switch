@@ -38,7 +38,7 @@ Hold HOME for Shift on the FM-1. On the Pro you can use KNOB BANK. K1 to K4 run 
 
 ![LIVE sequencer](fm1-seq.png) ![FULL sequencer](fm1-seq-full.png)
 
-In LIVE, tap SEQ once on NOTES to open FEEL and again to return. SELECT can still move between linked halves. In SEQ the tempo sits next to the mode name. PRESETS switches tracks. ALGORITHM moves the step cursor on NOTES and FEEL. Hold Shift and turn ALGORITHM to extend the selection. On other SEQ pages ALGORITHM takes the former PRESETS action, such as changing direction on PATTERN. On the Pro the corresponding controls are K4 for tracks and K3 for steps. Outside SEQ the two knobs keep their usual assignments.
+In LIVE, tap SEQ once on NOTES to open PATTERN and again to return. SELECT can still move between linked halves. In SEQ the tempo sits next to the mode name. PRESETS switches tracks. ALGORITHM moves the step cursor on NOTES and FEEL. Hold Shift and turn ALGORITHM to extend the selection. On other SEQ pages ALGORITHM takes the former PRESETS action, such as changing direction on PATTERN. On the Pro the corresponding controls are K4 for tracks and K3 for steps. Outside SEQ the two knobs keep their usual assignments.
 
 On the playing notes screen, short note lists use double-size lettering. Wider chords automatically use a smaller font or wrap to two lines.
 
