@@ -185,3 +185,4 @@ sub(f,'uint32_t w = fx.dly_w & (DLY_HALF - 1u), r = (fx.dly_w - dl) & (DLY_HALF 
 sub(f,'fx.dly_w++;','if(++fx.dly_w==DLY_HALF)fx.dly_w=0;')
 sub(f,'fx.dmode = (uint8_t)want;', 'fx.dly_w=0;fx.dmode = (uint8_t)want;')
 sub(f,'#define DLY_NCLR 32u','#define DLY_NCLR 32u\n_Static_assert(DLY_LEN % DLY_NCLR == 0,"whole delay clear blocks");')
+exec(Path(__file__).with_name("polish.py").read_text())

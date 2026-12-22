@@ -93,16 +93,16 @@ static void verify_rack(void){
 }
 static void stage_test(const char *board){
     ui_power_on();frame();ui_prefs&=~PREF_BPM_LOCK;
-    song.g[G_BPM]=2;dial(EN_SELECT,-1);dial(EN_SELECT,-1);
-    assert(song.g[G_BPM]==1 && beat_samples()==60*FS && div_samples(2)==15*FS);
+    song.g[G_BPM]=11;dial(EN_SELECT,-1);dial(EN_SELECT,-1);
+    assert(song.g[G_BPM]==10 && beat_samples()==6*FS && div_samples(2)==3*FS/2);
     TSEL->p[P_SDIV]=2;TSEL->p[P_SLEN]=16;TSEL->p[P_SSWING]=0;song.g[G_SWING]=0;
     seq_start();seq_tick(TSEL,CTL);assert(!TSEL->seq_idx);
-    for(unsigned i=0;i<60u*FS;i+=CTL){
+    for(unsigned i=0;i<6u*FS;i+=CTL){
         seq_tick(TSEL,CTL);
-        assert(TSEL->seq_idx==(i+CTL)/(FS*15));
+        assert(TSEL->seq_idx==(i+CTL)/(FS*3/2));
     }
     seq_stop();frame();
-    for(int bpm=1;bpm<=240;bpm++){
+    for(int bpm=10;bpm<=240;bpm++){
         song.g[G_BPM]=bpm;TSEL->p[P_SSWING]=100;
         for(int d=0;d<10;d++){
             uint32_t p=div_samples(d),l=step_samples(TSEL,p,0);
@@ -112,7 +112,7 @@ static void stage_test(const char *board){
     }
     TSEL->p[P_SSWING]=0;song.g[G_BPM]=120;
     for(int mode=0;mode<3;mode++){
-        song.g[G_BPM]=1;
+        song.g[G_BPM]=10;
         fx.dclr=1;for(int k=0;k<DLY_NCLR;k++)dly_clear(mode);
         assert(fx.dly_w==0 && !fx.dclr);
         unsigned size=mode==DM_MONO?DLY_LEN:DLY_HALF;
@@ -127,11 +127,20 @@ static void stage_test(const char *board){
     fx.dclr=1;for(int k=0;k<DLY_NCLR;k++)dly_clear(DM_MONO);
     song.g[G_BPM]=120;
     puts("PASS mono, stereo and ping delay wrap and reset");
-    puts("PASS 1 BPM clock and 240 tempos x 10 divisions");
+    puts("PASS 10 BPM clock and 231 tempos x 10 divisions");
     press(B_SCL);assert(cur_page()->graph==GR_CHORD);dial(EN_SELECT,1);assert(cur_page()->graph==GR_SCALE);
     press(B_HOME);press(B_ARP);assert(cur_page()->graph==GR_ARP);
     dial(EN_SELECT,1);assert(cur_page()->graph==GR_ARP2);
-    press(B_HOME);press(B_FX);assert(cur_page()->graph==GR_FX);
+    press(B_HOME);press(B_SEQ);assert(groove_seq());
+    frames(1300);capture(board,"seq");
+    int start=ui.cursor;
+    dial(EN_ALGO,1);assert(ui.cursor!=start && !song.sel);
+    dial(EN_PRESET,1);assert(song.sel==1);
+    dial(EN_PRESET,-1);assert(!song.sel);
+    mode_hold();frames(1300);capture(board,"seq-full");assert(groove_seq());
+    dial(EN_PRESET,1);assert(song.sel==1);dial(EN_PRESET,-1);
+    mode_hold();press(B_HOME);
+    press(B_FX);assert(cur_page()->graph==GR_FX);frames(1000);capture(board,"fx1");
     int pg1[]={P_DIST,P_CHOR,P_DLY,P_REV},held[4],type=TSEL->p[P_ITYPE];
     for(int i=0;i<4;i++){dial(EN_K1+i,3);held[i]=TSEL->p[pg1[i]];}
     dial(EN_SELECT,1);assert(groove_quick(cur_page()));
@@ -146,6 +155,11 @@ static void stage_test(const char *board){
         groove_shift_dial(EN_K1+i,1);assert(!rack_knob[song.sel][i]);
         if(i<3)assert(rack_knob[song.sel][i+1]);
     }
+    dial(EN_SELECT,1);assert(groove_clean(cur_page()));
+    int nr[]={60,12,20,52};
+    for(int j=0;j<4;j++){dial(EN_K1+j,nr[j]/4);assert(clean_knob[0][j]==nr[j] && !rack_knob[0][j]);}
+    frames(1300);capture(board,"noise");
+    for(int j=0;j<4;j++){groove_shift_dial(EN_K1+j,1);assert(!clean_knob[0][j]);}
     press(B_HOME);groove_shift_dial(EN_PRESET,1);assert(cur_page()->graph==GR_BROWSE && list_mode()==1);
     dial(EN_K3,1);assert(preset_favorite());dial(EN_K4,1);assert(groove_favs && list_mode()==1);
     dial(EN_K1,1);assert(list_mode()==1);
@@ -308,7 +322,7 @@ int main(int argc,char **argv){
         press(B_SEQ);assert(grid_on() && ui.lane==1);ui.lane=2;
         press(B_SEQ);assert(cur_page()->graph==GR_LANES && page_lane()==2);
         static project_t q;static project_store_t record;
-        rack_knob[3][2]=-84;rack_knob[3][1]=104;
+        clean_knob[3][0]=60;clean_knob[3][3]=52;rack_knob[3][2]=-84;rack_knob[3][1]=104;
         project_capture(&q);
         assert(proj_pack4(&record,&q,&PROJ_SKF8));
         assert(proj_unpack4(&q,record.raw,&PROJ_SKF8));
@@ -319,7 +333,9 @@ int main(int argc,char **argv){
         groove_punch[3][1]=0;
         for(int i=0;i<3;i++)TSEL->p[ids[i]]=0;
         memset(rack_knob,0,sizeof rack_knob);
+        memset(clean_knob,0,sizeof clean_knob);
         project_load(1);
+        assert(clean_knob[3][0]==60 && clean_knob[3][3]==52);
         assert(rack_knob[3][2]==-84 && rack_knob[3][1]==104);
         assert(groove_punch[3][1]==q.punch[3][1]);
         for(int i=0;i<3;i++)assert(q.t[3].p[ids[i]]==trk[3].p[ids[i]]);
