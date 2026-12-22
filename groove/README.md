@@ -2,6 +2,17 @@
 
 GPL-3.0-only. Overlay for [Sillage 3.9.1](https://github.com/lelacnoir-lab/Sillage/tree/c8c65afbbe1fd0b159a6b2cebef59c7569a4928b) by T-TAURI, derived from Skiff and Felucca. Keep upstream attribution, licence files and asset credits. Only use a disposable checkout. The original diagnostics in this repository remain separate.
 
+## Dark Contrast and acoustic drums
+
+![Contrast dashboard](fm1-contrast.png) ![Palette menu](fm1-palette.png)
+
+Choose DISPLAY → PALETTE → DARK CONTRAST in the menu. The previous defaults are unchanged. The simulator screenshot uses test hits.
+For an acoustic kit, select DRUMS → STUDIO DRY. Both boards use eight built-in [Virtuosity Drums recordings](https://github.com/lelacnoir-lab/Sillage/blob/c8c65afbbe1fd0b159a6b2cebef59c7569a4928b/assets/studio-dry/ATTRIBUTION.md). The third sound is a flam and the last is ride bell.
+
+Optional Live Room uses eight other CC0 takes from the [same session](https://github.com/sfzinstruments/virtuosity_drums/tree/9f04cf9a734527edfbb0a4eee1f674e45bbf71bc). Download LiveRoom-acoustic-kit from Actions and listen to Preview.wav. It includes WAVs, a user bank, source credits and transfer instructions. Use an empty USR slot only. Hardware upload remains untested. To regenerate on Linux with SoX and FLAC support, run python3 ../groove/livekit.py inside the pinned Sillage checkout.
+
+## Reproduce the panel tests
+
 From the kit repository root, run the following with Git, Python 3 and Clang with ASan and UBSan.
 
 ```sh
@@ -35,7 +46,7 @@ The Linux workflow attempts FM-1 and SMK-37 Pro builds independently. Both panel
 | --- | --- |
 | ![Kit grid](fm1-kits.png) | ![Two linked 64-step parts](fm1-chain.png) |
 
-Both host targets passed rapid tempo changes, BPM lock, category and page changes, stepping through the full DRUMS list, HOME exit, 16/32/64/128 cycling, playback protection and preservation of three- and four-part lengths. The FM-1 list has 64 entries and the Pro 63. Sillage excludes STUDIO DRY on the Pro.
+Both host targets passed rapid tempo changes, BPM lock, category and page changes, stepping through the full DRUMS list, HOME exit, 16/32/64/128 cycling, playback protection and preservation of three- and four-part lengths. Both targets now have 64 drum entries. The Pro appends STUDIO DRY after its existing DRUM presets.
 
 Compared against [Skiff](https://github.com/illuminus5/skiff/tree/8df2d05dd7ded400a22a272ad514db3619814a8b). All 13 DRUM and 10 DRUM-X rows, the eight factory DX_KITS and first ten kit mappings are present. This checks selections and parameters, not sound reproduction. No duplicate bank added.
 

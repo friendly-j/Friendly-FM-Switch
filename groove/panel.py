@@ -156,3 +156,44 @@ change('ui_graph.c','static void graph_lanes(const track_t *t, uint16_t c)','/* 
     }
 }
 ''')
+
+# Use menu index 2 but store a distinct tag so old PAPER still maps to CLAIR.
+sub('menu_items.c','SILLAGE_PALETTES 2u','SILLAGE_PALETTES 3u')
+sub('menu_items.c','(v == UI_SKIFF_INDEX ? "NUIT" : "CLAIR")','(v==2 ? "DARK CONTRAST" : v ? "CLAIR" : "NUIT")')
+sub('ui.c','palette == UI_SILLAGE_LIGHT_INDEX || palette == 2u ? UI_SILLAGE_LIGHT_INDEX : UI_SKIFF_INDEX','palette<3 ? palette : UI_SKIFF_INDEX')
+sub('ui_menu.c','if (row != MI_COLOR) {','if (row != MI_COLOR || menu_get(MI_COLOR)==2u) {')
+f='gfx.c'
+sub(f,'if (v >= UI_THEME_TAG && v - UI_THEME_TAG < NPALETTES) return v - UI_THEME_TAG;', '''if(v==UI_THEME_TAG+6u)return 2;
+    if(v==UI_THEME_TAG+2u)return 1;
+    if (v >= UI_THEME_TAG && v - UI_THEME_TAG < NPALETTES) return v - UI_THEME_TAG;''')
+sub(f,'return UI_THEME_TAG + i % NPALETTES;', 'return UI_THEME_TAG + (i==2?6:i%NPALETTES);')
+sub(f,'return v < 20u || (v >= UI_PAL_TAG','return v==UI_THEME_TAG+6u || v < 20u || (v >= UI_PAL_TAG')
+sub(f,'    if (ux_cpal) {','''    if(i==2){
+        static const uint16_t colors[8]={0xfac7,0x2699,0xfe40,0x9c3f,0xfb77,0xafa6,0x4d9f,0xfe0d};
+        ux.skiff=1;ux.bg=0x0841;ux.surf=0x18c3;ux.text=0xffff;ux.theme=0xfb77;ux.accent=0xffff;
+        memcpy(ux.trk,colors,sizeof colors);
+    }
+    if (ux_cpal) {''')
+sub(f,'ux.light = ux_luma(ux.bg) > 128u;', '''if(i==2 && !ux_cpal){ux.mid=0xdefb;ux.dim=0x9cf3;}
+    ux.light = ux_luma(ux.bg) > 128u;''')
+sub('ui_home.c','int y=17*k,sel=k==song.sel;', 'int y=17*k,sel=k==song.sel,dark=settings.palette==2 && !ux_cpal;')
+sub('ui_home.c','bg=sel?col:T_BG','bg=sel?col:dark?T_SURF:T_BG')
+sub('ui_home.c','cv_rect(x,y+(hit?3:7),6,hit?10:2,hit?(sel?fg:col):sel?T_INK:T_DIM);','''if(dark)cv_rect(x,y+2,6,11,hit?(sel?fg:col):sel?ux_mix(bg,T_INK,38):0x31a6);
+            else cv_rect(x,y+(hit?3:7),6,hit?10:2,hit?(sel?fg:col):sel?T_INK:T_DIM);''')
+# Both boards already include the same eight zones. Append on Pro to keep preset indices stable.
+f='eng_drum.c'
+sub(f,'(SMP_STUDIO_COUNT == NLANE && !BOARD_SMK37)','(SMP_STUDIO_COUNT == NLANE)')
+sub(f,'DK_PERC, DK_USR1, DK_USR2, DK_USR3,\n                                           DRUM_HAS_STUDIO','''DK_PERC, DK_USR1, BOARD_SMK37?DK_USR1:DK_USR2, BOARD_SMK37?DK_USR1:DK_USR3,
+                                           DRUM_HAS_STUDIO''')
+sub(f,'};\n\nstatic const engine_t ENG_DRUM = {','''#if SMP_STUDIO_COUNT && BOARD_SMK37
+    {"STUDIO DRY", {DK_STUDIO_DRY,64,64,64,64,100,0,0}, {0,100,127,100},0,0,FX(0,0,0,0),TAG(PT_DRUM)},
+#endif
+};
+
+static const engine_t ENG_DRUM = {''')
+sub(f,'    if (l == DV_TOM && (kit & 1u))\n        return "CONGA";','''    if(t->eng_req==ENGI_DRUM && t->p[P_E0]==DK_STUDIO_DRY){
+        if(l==DV_CLAP)return "FLAM";
+        if(l==DV_BELL)return "RIDE";
+    }
+    if (l == DV_TOM && (kit & 1u))
+        return "CONGA";''')

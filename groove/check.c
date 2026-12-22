@@ -19,6 +19,17 @@ int main(int argc,char **argv){
     setvbuf(stdout,NULL,_IONBF,0);
     ui_power_on();frame();
     assert(NTRK==8 && ui.home);
+    assert(palette_from_stored(UI_THEME_TAG+2)==1);
+    menu_put(MI_COLOR,2);
+    assert(menu_get(MI_COLOR)==2 && T_TEXT==0xffff && T_BG==0x0841);
+    assert(palette_stored_ok(palette_to_stored(2)) && palette_from_stored(palette_to_stored(2))==2);
+    track_select(4);
+    for(unsigned i=0;i<NTRK;i++)for(unsigned j=i%4;j<16;j+=i+2)trk[i].step[j].hit=1;
+    ui.force=1;frames(1200);capture(argv[1],"contrast");
+    ui.menu=1;ui.menu_sel=MI_COLOR;ui.force=1;frame();capture(argv[1],"palette");
+    ui.menu=0;
+    for(unsigned i=0;i<NTRK;i++)for(unsigned j=0;j<16;j++)trk[i].step[j].hit=0;
+    menu_put(MI_COLOR,0);track_select(0);ui.force=1;frame();
     for(unsigned j=0;j<SCOPE_N;j++)scope_buf[j]=(int16_t)(j*49-12000);
     press(B_HOME);assert(ui.home_scope);
     frames(80);
@@ -132,6 +143,26 @@ int main(int argc,char **argv){
         project_load(1);
         assert(groove_punch[3][1]==q.punch[3][1]);
         for(int i=0;i<3;i++)assert(q.t[3].p[ids[i]]==trk[3].p[ids[i]]);
+    }
+    unsigned studio=0;
+    for(unsigned i=0;i<NELEM(DRUM_PRESETS);i++)if(str_eq(DRUM_PRESETS[i].name,"STUDIO DRY"))studio=i;
+    assert(studio);host_preset(TSEL,ENGI_DRUM,studio);
+    assert(drum_sampled(TSEL->p) && !drum_user(TSEL->p));
+    song.master_q12=4096;
+    for(int lane=0;lane<8;lane++){
+        const smp_zone_t *z=smp_zone(SMP_STUDIO_Z0+lane);
+        assert(z->n && z->off+(z->n+1)/2<=sizeof(SMP_DATA));
+        int32_t pcm[CTL*2];int peak=0;
+        voice_t *voice=&TSEL->v[0];
+        memset(voice,0,sizeof *voice);
+        voice->note=DRUM_LANE_NOTE[lane];voice->vel=100;
+        drum_note_on(TSEL,voice);assert(voice->s[5]==SMP_STUDIO_Z0+lane);
+        vmod_t mod={.amp0=25000,.amp1=25000};
+        for(int b=0;b<FS*2/CTL;b++){
+            memset(pcm,0,sizeof pcm);drum_render(TSEL,voice,pcm,CTL,&mod);
+            if(b<128)for(int j=0;j<2*CTL;j++)if(abs(pcm[j])>peak)peak=abs(pcm[j]);
+        }
+        printf("studio %d peak %d\n",lane,peak);assert(peak>100);
     }
     printf("PASS %s\n",argv[1]);
 }
