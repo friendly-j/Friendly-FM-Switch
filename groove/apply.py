@@ -103,5 +103,6 @@ static int16_t groove_pixels[SCOPE_N];
 #define eg_lv groove_pixels''')
 change("ui_graph.c","static int16_t samples[SCOPE_N];",None,"int16_t *const samples=groove_pixels;")
 change("ui_graph.c","static int16_t snap[SCOPE_N];",None,"int16_t *const snap=groove_pixels;")
+exec(Path(__file__).with_name("panel.py").read_text())
 for path,content in edits.items():
     path.write_bytes(content.encode())
