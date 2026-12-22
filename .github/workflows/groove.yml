@@ -8,6 +8,10 @@ permissions:
   contents: read
 jobs:
   verify:
+    strategy:
+      fail-fast: false
+      matrix:
+        board: [fm1, smk37]
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
@@ -30,18 +34,40 @@ jobs:
         run: |
           bash tools/get_toolchain.sh "$RUNNER_TEMP/jieli"
           echo "JIELI_TOOLCHAIN=$RUNNER_TEMP/jieli/toolchain" >> "$GITHUB_ENV"
-      - name: Build FM-1 with upstream memory guards and bundled SDK files
+      - name: Compile with upstream memory limits and check the package
         working-directory: sillage
+        env:
+          TARGET: ${{ matrix.board }}
         run: |
           export AC79_SDK="$PWD/sdk"
-          bash recompiler-fm1.sh
+          if [[ "$TARGET" == smk37 ]]; then
+            sed "s/'--board','fm1'/'--board','smk37','--model','pro'/" recompiler-fm1.sh > build-pro.sh
+            bash build-pro.sh
+          else
+            bash recompiler-fm1.sh
+          fi
           python3 - <<'PY'
-          import sys
+          import os,sys,hashlib
           from pathlib import Path
           sys.path.insert(0,'tools')
           import fm1_install as f
-          data=Path('build/felucca.fwsc').read_bytes()
-          assert f.product_of(data)=='FM-1_946391'
+          board=os.environ['TARGET']
+          name,identity={'fm1':('felucca','FM-1_946391'),'smk37':('skiff-smk37','SMK-37 Pro_700')}[board]
+          data=Path('build',name+'.fwsc').read_bytes()
+          assert f.product_of(data)==identity
           assert f.files_ok(f.logical_image(data))
-          print('FM-1 package checks passed. No release or installation.')
+          out=Path('candidate')
+          out.mkdir()
+          target=out/('Friendly-Groove-'+board+'-UNTESTED.fwsc')
+          target.write_bytes(data)
+          (out/'SHA256SUMS').write_text(hashlib.sha256(data).hexdigest()+'  '+target.name+'\n')
+          print(identity,'package checks passed. No release or installation.')
           PY
+          cp -r LICENSE LICENSES LICENSING.md ../groove/README.md ../groove/*.png candidate/
+          cp --parents assets/*/ATTRIBUTION.* candidate/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Friendly-Groove-${{ matrix.board }}-hardware-untested
+          path: sillage/candidate/
+          if-no-files-found: error
+          retention-days: 14

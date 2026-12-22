@@ -35,6 +35,7 @@ int main(int argc,char **argv){
     dial(EN_PRESET,1);
     frames(1200);
     capture(argv[1],"drums");
+    assert(TSEL->p[P_SLEN]==16);
     unsigned total, pos=preset_pos(&total);
     assert(pos==0 && total>=23);
     dial(EN_K2,1);assert(preset_pos(&total)==8);
@@ -42,7 +43,12 @@ int main(int argc,char **argv){
     unsigned d=0,x=0;
     for(unsigned i=0;i<total;i++){
         unsigned k,e=preset_at(i,&k);
-        preset_go(i);
+        if(i)dial(EN_PRESET,1);
+        assert(preset_pos(&total)==i);
+        if(e==ENGI_DRUM && !k){
+            frames(1200);
+            capture(argv[1],"kits");
+        }
         assert(TSEL->eng_req==e && TSEL->preset==k);
         if(e==ENGI_DRUM && k<13)d|=1u<<k;
         if(e==ENGI_DRUMX && k<10)x|=1u<<k;
@@ -51,6 +57,8 @@ int main(int argc,char **argv){
     assert(d==8191 && x==1023);
     press(B_HOME);assert(ui.home);
     go_page(GR_CHAIN_SIMPLE);
+    song.playing=1; press(B_OCTDN); song.playing=0;
+    assert(chain_summary_total(0)==16);
     assert(chain_summary_total(0)==16);
     for(unsigned i=0;i<5;i++){
         unsigned expected[]={32,64,128,16,32};
@@ -60,5 +68,16 @@ int main(int argc,char **argv){
         if(i==2)capture(argv[1],"chain");
     }
     song.playing=1;press(B_OCTDN);assert(chain_summary_total(0)==32);
+    song.playing=0;
+    press(B_OCTDN);press(B_OCTDN);
+    assert(chain_summary_total(0)==128);
+    chain_simple_knob(2,64);
+    assert(chain_summary_total(0)==192);
+    press(B_OCTDN);
+    assert(chain_summary_total(0)==192);
+    chain_simple_knob(3,64);
+    assert(chain_summary_total(0)==256);
+    press(B_OCTDN);
+    assert(chain_summary_total(0)==256);
     printf("PASS %s\n",argv[1]);
 }
