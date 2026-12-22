@@ -99,7 +99,10 @@ compile(s,str(p),'exec')
 p.write_text(s)
 (out/'README.txt').write_text("""LIVE ROOM   /   Friendly Groove
 
-Play Preview.wav first. The solo hits and four bars use the decoded bank.
+Six-Kits.wav plays the same beat in five-second sections through the FM-1 host mixer.
+0s Live Room, 5s Rock Arena, 10s Disco Funk, 15s Jazz Club, 20s Vintage Tape, 25s Big 80s.
+Select the named presets in DRUMS after loading LIVEROOM in an empty slot.
+Play Preview.wav for the raw samples. The solo hits and four bars use the decoded bank.
 This optional bank is separate from the firmware. Studio Dry is already built in.
 The WAVs are mono, 22.05 kHz. The .hdr and .bin form a sample slot, never firmware.
 Use the DRUM engine, EDIT through to KIT and choose the USR slot you loaded.

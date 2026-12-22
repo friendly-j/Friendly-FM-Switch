@@ -15,6 +15,42 @@ static void capture(const char *board,const char *view){
     assert(fwrite(host_screen,1,sizeof host_screen,f)==sizeof host_screen);
     fclose(f);
 }
+static void mode_hold(void){
+    uint32_t bit=1u<<panel.btn[B_LFO];
+    int before=groove_advanced;
+    fm1_in.buttons|=bit;host_pressed|=bit;frame();
+    frames(2976);assert(groove_advanced==before);
+    frames(64);assert(groove_advanced!=before);
+    frames(3200);assert(groove_advanced!=before);
+    fm1_in.buttons&=~bit;frame();assert(groove_advanced!=before);
+}
+static void mode_test(const char *board){
+    assert(!groove_advanced && groove_tabs()==3);
+    press(B_LFO);assert(!ui.home && cur_page()->graph==GR_LFO);
+    press(B_HOME);assert(ui.home);
+    uint32_t key=1u<<panel.btn[B_LFO];
+    fm1_in.buttons=key;host_pressed=key;frame();dial(EN_K1,1);
+    frames(3152);fm1_in.buttons=0;frame();frames(2000);
+    assert(!groove_advanced && ui.home);
+    key=1u<<panel.btn[B_HOME];fm1_in.buttons=key;host_pressed=key;frame();
+    frames(3300);fm1_in.buttons=0;frame();assert(ui.menu && !groove_advanced);
+    press(B_HOME);assert(!ui.menu && ui.home);
+    press(B_GLO);assert(cur_page()->graph==GR_TRK);
+    press(B_GLO);assert(cur_page()->graph==GR_GLOBAL);
+    press(B_HOME);
+    for(unsigned i=0;i<NPAGES;i++)
+        if(PAGES[i].graph==GR_SONG || PAGES[i].graph==GR_MOD || PAGES[i].graph==GR_TRACK_EQ)assert(!page_visible(i));
+    song.playing=1;
+    int16_t old=TSEL->p[P_EQ_G0];TSEL->p[P_EQ_G0]=3;
+    mode_hold();assert(ui.home && groove_tabs()==MTAB_COUNT && song.playing);
+    capture(board,"advanced");
+    go_page(GR_SONG);assert(!ui.home && cur_page()->graph==GR_SONG);
+    ui.menu_sel=MI_RESET;mode_hold();
+    assert(ui.home && !ui.menu && song.playing && TSEL->p[P_EQ_G0]==3 && menu_tab()==MTAB_DISPLAY);
+    TSEL->p[P_EQ_G0]=old;song.playing=0;
+    frames(1600);puts("PASS long LFO, tap, momentary edits, HOME and mode continuity");
+}
+
 int main(int argc,char **argv){
     setvbuf(stdout,NULL,_IONBF,0);
     ui_power_on();frame();
@@ -23,6 +59,7 @@ int main(int argc,char **argv){
     menu_put(MI_COLOR,2);
     assert(menu_get(MI_COLOR)==2 && T_TEXT==0xffff && T_BG==0x0841);
     assert(palette_stored_ok(palette_to_stored(2)) && palette_from_stored(palette_to_stored(2))==2);
+    mode_test(argv[1]);
     track_select(4);
     for(unsigned i=0;i<NTRK;i++)for(unsigned j=i%4;j<16;j+=i+2)trk[i].step[j].hit=1;
     ui.force=1;frames(1200);capture(argv[1],"contrast");
@@ -78,6 +115,7 @@ int main(int argc,char **argv){
     printf("%u drum entries, masks %x %x\n",total,d,x);
     assert(d==8191 && x==1023);
     press(B_HOME);assert(ui.home);
+    mode_hold();assert(groove_advanced);
     go_page(GR_CHAIN_SIMPLE);
     song.playing=1; press(B_OCTDN); song.playing=0;
     assert(chain_summary_total(0)==16);

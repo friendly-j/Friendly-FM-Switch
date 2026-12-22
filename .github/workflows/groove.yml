@@ -90,6 +90,8 @@ jobs:
           sudo apt-get update -qq
           sudo apt-get install -y sox libsox-fmt-all
           python3 ../groove/livekit.py
+          python3 ../groove/apply.py
+          python3 ../groove/audition.py
       - uses: actions/upload-artifact@v4
         with:
           name: LiveRoom-acoustic-kit

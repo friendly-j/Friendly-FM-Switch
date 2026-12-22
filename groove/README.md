@@ -2,9 +2,36 @@
 
 GPL-3.0-only. Overlay for [Sillage 3.9.1](https://github.com/lelacnoir-lab/Sillage/tree/c8c65afbbe1fd0b159a6b2cebef59c7569a4928b) by T-TAURI, derived from Skiff and Felucca. Keep upstream attribution, licence files and asset credits. Only use a disposable checkout. The original diagnostics in this repository remain separate.
 
+## LIVE and ADVANCED
+
+The instrument starts in LIVE on each boot. Hold LFO alone for three seconds to switch either way. On the Pro use NOTE REPEAT. Release before turning a knob. Tapping opens LFO and turning a parameter knob while holding uses the existing momentary control. HOME, PLAY and the OCT buttons keep their normal behaviour. Switch on an ordinary page with menus, dialogs and held layers closed. The status appears on HOME with hints enabled.
+
+![Live](fm1-contrast.png) ![Advanced](fm1-advanced.png)
+
+LIVE keeps the overview, preset browser, drum editor, basic engine controls, main envelope where available, first LFO, FX mix, scale and chord, arp, notes, pattern timing, mixer, tempo, pattern bank and projects. SELECT on NOTES still visits linked parts when stopped. The menu shows Display, Control and Audio. Performance shortcuts stay active.
+
+ADVANCED restores the full page list and System and MIDI tabs. Switching back hides deeper pages and returns to HOME if the current page is hidden. Switching does not reset sound settings, mute, tempo, playback, routing or patterns.
+
+## Live Room variations
+
+The DRUMS list includes six new entries after the existing DRUM engine presets. These share one optional LIVEROOM bank. Load it once in any available slot, then reselect the preset. With no matching eight-zone bank the presets use Studio Dry and show a notice. Save projects with the same sample slot available when reopening. The Pro has USR1 only.
+
+Listen to Six-Kits.wav in the acoustic artifact. Each five-second section plays the same beat through the FM-1 host mixer, in this order.
+
+| Start | Kit | Treatment |
+| --- | --- | --- |
+| 0s | Live Room | Natural pitch, light ambience |
+| 5s | Rock Arena | Lower kick, driven attack, bigger reverb send |
+| 10s | Disco Funk | Tight kick and hats, brighter snare |
+| 15s | Jazz Club | Softer tone and backing drums |
+| 20s | Vintage Tape | Lower pitch, warm drive and subtle chorus |
+| 25s | Big 80s | Short drum tails with chorus and a large reverb send |
+
+These use the existing shared reverb. Rock Arena does not change the project's global room model. Big 80s approximates the style without gating the reverb return. KEEP SENDS can override the send changes. The recording is a software preview.
+
 ## Dark Contrast and acoustic drums
 
-![Contrast dashboard](fm1-contrast.png) ![Palette menu](fm1-palette.png)
+![Palette menu](fm1-palette.png)
 
 Choose DISPLAY → PALETTE → DARK CONTRAST in the menu. The previous defaults are unchanged. The simulator screenshot uses test hits.
 For an acoustic kit, select DRUMS → STUDIO DRY. Both boards use eight built-in [Virtuosity Drums recordings](https://github.com/lelacnoir-lab/Sillage/blob/c8c65afbbe1fd0b159a6b2cebef59c7569a4928b/assets/studio-dry/ATTRIBUTION.md). The third sound is a flam and the last is ride bell.
@@ -46,7 +73,7 @@ The Linux workflow attempts FM-1 and SMK-37 Pro builds independently. Both panel
 | --- | --- |
 | ![Kit grid](fm1-kits.png) | ![Two linked 64-step parts](fm1-chain.png) |
 
-Both host targets passed rapid tempo changes, BPM lock, category and page changes, stepping through the full DRUMS list, HOME exit, 16/32/64/128 cycling, playback protection and preservation of three- and four-part lengths. Both targets now have 64 drum entries. The Pro appends STUDIO DRY after its existing DRUM presets.
+Both host targets passed rapid tempo changes, BPM lock, category and page changes, stepping through the full DRUMS list, HOME exit, 16/32/64/128 cycling, playback protection and preservation of three- and four-part lengths. Both targets now have 70 drum entries. The Pro keeps STUDIO DRY after its original DRUM presets.
 
 Compared against [Skiff](https://github.com/illuminus5/skiff/tree/8df2d05dd7ded400a22a272ad514db3619814a8b). All 13 DRUM and 10 DRUM-X rows, the eight factory DX_KITS and first ten kit mappings are present. This checks selections and parameters, not sound reproduction. No duplicate bank added.
 
