@@ -1,0 +1,47 @@
+name: FM-1 emulator audio regression
+on:
+  push:
+    branches: [codex/fm1-smk37-pro-elite]
+    paths: ['.github/workflows/audio-probe.yml']
+permissions:
+  actions: read
+  contents: read
+jobs:
+  audio:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 50949499641
+          name: Friendly-Groove-fm1-hardware-untested
+          path: candidate
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: joakimeriksson/fm1-emu
+          ref: c782d1ea02d02b65b957e5b54378220f407d2886
+          path: emulator
+          persist-credentials: false
+      - working-directory: emulator
+        run: |
+          (cd ../candidate && sha256sum -c SHA256SUMS)
+          cargo build --release -p fm1-emu
+          mkdir -p work
+          target/release/fm1-emu --fwsc ../candidate/*.fwsc --ms 11100 --keys '1800:pot:680,2200-2550:n12,2900:enc1:+1,3200-3550:n12,3900:enc1:+1,4200-4550:n12,4900:enc1:+1,5200-5550:n12,5900:enc1:+1,6200-6550:n12,6900:enc6:+1,7200-7550:n12,7900:enc1:+1,8200-8550:n12,8900:enc1:+1,9200-9550:n12,9900:enc1:+1,10200-10550:n12' --snap 2500,5500,6500,7500,8500,10500 --wav test.wav
+          python3 - <<'PY'
+          import wave,array
+          w=wave.open('test.wav')
+          print(w.getparams())
+          a=array.array('h',w.readframes(w.getnframes()))
+          step=w.getframerate()*w.getnchannels()//10
+          for n in range(0,len(a),10*step):
+              print('peaks',n//(10*step),[max(map(abs,a[i:i+step])) for i in range(n,min(n+10*step,len(a)),step)])
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Test-output
+          path: |
+            emulator/work/lcd_*.bmp
+            emulator/test.wav
+          retention-days: 5
