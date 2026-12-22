@@ -19,7 +19,7 @@ static void mode_hold(void){
     uint32_t bit=1u<<panel.btn[B_LFO];
     int before=groove_advanced;
     fm1_in.buttons|=bit;host_pressed|=bit;frame();
-    frames(2976);assert(groove_advanced==before);
+    frames(1472);assert(groove_advanced==before);
     frames(64);assert(groove_advanced!=before);
     frames(3200);assert(groove_advanced!=before);
     fm1_in.buttons&=~bit;frame();assert(groove_advanced!=before);
@@ -132,7 +132,10 @@ static void verify_rack(void){
     memset(rack_knob,0,sizeof rack_knob);memset(rack,0,sizeof rack);
 }
 static void stage_test(const char *board){
-    ui_power_on();frame();ui_prefs&=~PREF_BPM_LOCK;
+    ui_power_on();frame();
+    ui_set_rev=3;ui_prefs|=PREF_BPM_LOCK;unit_g_boot();assert(!(ui_prefs&PREF_BPM_LOCK));
+    ui_prefs|=PREF_BPM_LOCK;unit_g_boot();assert(ui_prefs&PREF_BPM_LOCK);
+    ui_prefs&=~PREF_BPM_LOCK;
     song.g[G_BPM]=11;dial(EN_SELECT,-1);dial(EN_SELECT,-1);
     assert(song.g[G_BPM]==10 && beat_samples()==6*FS && div_samples(2)==3*FS/2);
     TSEL->p[P_SDIV]=2;TSEL->p[P_SLEN]=16;TSEL->p[P_SSWING]=0;song.g[G_SWING]=0;
@@ -172,6 +175,8 @@ static void stage_test(const char *board){
     press(B_HOME);press(B_ARP);assert(cur_page()->graph==GR_ARP);
     dial(EN_SELECT,1);assert(cur_page()->graph==GR_ARP2);
     press(B_HOME);press(B_SEQ);assert(groove_seq());
+    press(B_SEQ);assert(cur_page()->graph==GR_STEPS);
+    press(B_SEQ);assert(cur_page()->graph==GR_ROLL);
     frames(3100);capture(board,"seq");
     int start=ui.cursor;
     dial(EN_ALGO,1);assert(ui.cursor!=start && !song.sel);
@@ -295,8 +300,26 @@ static void stage_test(const char *board){
     }
     puts("PASS eight-track stacked FX and EQ stress render");
 }
+static void browse_test(void){
+
+ ui_power_on();frame();assert(!smp_zone(0xffffu)->n && !smp_zone(0x801fu)->n && !smp_zone(31000)->n);
+ for(int k=0;k<8;k++)for(int j=0;j<16;j+=2){uint8_t note=48+k;put_step(&trk[k],j,1,&note,ST_NOTE,0);trk[k].step[j].hit=1;}
+ seq_start();song.g[G_BPM]=185;
+ int32_t buf[CTL*2];
+ uint32_t total;preset_pos(&total);
+ printf("preset count %u\n",total);
+ for(int i=0;i<total*2+12;i++){
+   dial(EN_PRESET,i<total+6?1:-1);
+  
+   trk_note_on(TSEL,60+i%12,105);
+   for(int j=0;j<1+(i%25);j++)mix_block(buf,CTL);
+ }
+ printf("PASS %u preset changes during playback\n",total*2+12);
+}
+
 int main(int argc,char **argv){
     setvbuf(stdout,NULL,_IONBF,0);
+    if(argc==3 && argv[2][0]=='b'){browse_test();return 0;}
     if(argc==3){verify_rack();stage_test(argv[1]);return 0;}
     ui_power_on();draw_splash();capture(argv[1],"boot");ui.force=1;frame();
     assert(NTRK==8 && ui.home);
@@ -314,6 +337,9 @@ int main(int argc,char **argv){
     track_select(4);
     for(unsigned i=0;i<NTRK;i++)for(unsigned j=i%4;j<16;j+=i+2)trk[i].step[j].hit=1;
     ui.force=1;frames(1200);capture(argv[1],"contrast");
+    {int a=trk[0].p[P_MUTE],b=trk[4].p[P_LEVEL];
+    trk[0].p[P_MUTE]=1;trk[4].p[P_LEVEL]=0;frame();capture(argv[1],"muted");
+    trk[0].p[P_MUTE]=a;trk[4].p[P_LEVEL]=b;frame();}
     const char *themes[]={"blue","mint","lilac","nuit","clair","skiff"};
     for(int i=1;i<6;i++){
         menu_put(MI_COLOR,i);ui.force=1;frames(1200);capture(argv[1],themes[i]);

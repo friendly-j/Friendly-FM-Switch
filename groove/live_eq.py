@@ -133,3 +133,4 @@ sub(f,'memset(clean_knob,0,sizeof clean_knob);','memset(clean_knob,0,sizeof clea
 # A queued resize may finish after the player has changed tracks.
 sub('chain_simple.c','  ui.cursor%=(uint32_t)trk[k].p[P_SLEN];','  if(k==song.sel)ui.cursor%=(uint32_t)trk[k].p[P_SLEN];')
 sub('chain_simple.c','trk[k].p[P_SLEN]=n;motion_rebase(&trk[k]);','trk[k].p[P_SLEN]=n;motion_rebase(&trk[k]);if(k==song.sel)ui.cursor%=n;')
+exec(Path(__file__).with_name("performance_fix.py").read_text())
