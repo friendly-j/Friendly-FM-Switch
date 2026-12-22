@@ -44,6 +44,7 @@ static void mode_test(const char *board){
     int16_t old=TSEL->p[P_EQ_G0];TSEL->p[P_EQ_G0]=3;
     mode_hold();assert(ui.home && groove_tabs()==MTAB_COUNT && song.playing);
     capture(board,"advanced");
+    ui.menu=1;ui.force=1;frame();capture(board,"menu");ui.menu=0;ui.force=1;
     go_page(GR_SONG);assert(!ui.home && cur_page()->graph==GR_SONG);
     ui.menu_sel=MI_RESET;mode_hold();
     assert(ui.home && !ui.menu && song.playing && TSEL->p[P_EQ_G0]==3 && menu_tab()==MTAB_DISPLAY);
@@ -53,7 +54,7 @@ static void mode_test(const char *board){
 
 int main(int argc,char **argv){
     setvbuf(stdout,NULL,_IONBF,0);
-    ui_power_on();frame();
+    ui_power_on();draw_splash();capture(argv[1],"boot");ui.force=1;frame();
     assert(NTRK==8 && ui.home);
     assert(palette_from_stored(UI_THEME_TAG+2)==1);
     menu_put(MI_COLOR,2);
@@ -155,6 +156,7 @@ int main(int argc,char **argv){
         assert(chain_summary_total(4)==i);
     }
     frames(1200);capture(argv[1],"home");
+    ui.force=1;chain_simple_draw();capture(argv[1],"chain");ui.force=1;
     song.playing=1;dial(EN_K3,-1);song.playing=0;assert(chain_summary_total(4)==128);
     for(int i=127;i>=1;i--){dial(EN_K3,-1);assert(chain_summary_total(4)==i);}
     for(unsigned e=0;e<2;e++){

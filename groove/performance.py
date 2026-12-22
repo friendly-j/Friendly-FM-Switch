@@ -107,3 +107,49 @@ sub('ui.c','p[P_ATK] = e->presets[pi].env[0];','''if(e==&ENG_DRUM && pi>=ROOM_ST
 sub('ui.c','    preset_fill(t->p, e, pi);','''    preset_fill(t->p, e, pi);
     if(e==&ENG_DRUM && pi>=ROOM_START && t==TSEL && t->p[P_E0]==DK_STUDIO_DRY)
         ui_message("USING STUDIO DRY");''')
+# Persistent mode indicator, independent of hints and transient messages.
+f='ui_blocks.c'
+sub(f,'static void draw_head_blocks(void)','''static int32_t groove_badge(int32_t x){
+    const char *name=groove_advanced?"ADVANCED":"LIVE";
+    const uint16_t bg=RGB(5,12,22);
+    cv_rect(x-2,3,text_w(&AF_S,name)+4,17,bg);
+    return cv_text_on(x,HEAD_SY,&AF_S,name,groove_advanced?0xffff:RGB(122,210,255),bg);
+}
+static void draw_head_blocks(void)''')
+sub(f,'sig = str_hash(str_hash(id','sig = groove_advanced*317u + str_hash(str_hash(id')
+sub(f,'if (ui.home) {\n        GFX_HOOK_ALIGN','if (ui.home && !msg) {\n        GFX_HOOK_ALIGN')
+sub(f,'    lx = x;','''    x = groove_badge(x + (ui.home && !msg ? 6 : 0));
+    lx = x + 4;''')
+sub(f,'str_cpy(h, head_title(pn), sizeof h);','text_fit(h,sizeof h,head_title(pn),&AF_S,r-lx-(scope[0]?text_w(&AF_S,scope)+5:0));')
+sub(f,'(!scope[0] || x - 22 >= lx + text_w(&AF_S, scope))','(x - 22 >= lx + text_w(&AF_S, scope))')
+sub(f,'if (mark) {                                     /* ((Skiff phase 5)','if (mark && x-text_w(&AF_S,mk)>=lx) {           /* ((Skiff phase 5)')
+sub('ui_menu.c','ui.menu == 2 ? "ABOUT / CREDITS" : "MENU", T_TEXT);','''ui.menu == 2 ? "ABOUT" : "MENU", T_TEXT);
+    groove_badge(50);''')
+for file in ['transpose_draw.c','evolve_draw.c']:
+    sub(file,'cv_blit(0, 0);','groove_badge(6);cv_blit(0, 0);')
+sub('chain_simple.c','cv_text_in(0,4,240,&AF_M,"CHAIN / LIVE RECORD"','groove_badge(6);cv_text_in(60,4,180,&AF_M,"CHAIN / LIVE RECORD"')
+sub('ui_input.c','ui_message(groove_advanced?"ADVANCED":"LIVE");','/* Persistent header replaces the temporary mode notice. */')
+every('ui_draw.c','groove_advanced?"ADVANCED   LFO 3S":"LIVE   LFO 3S"','"MODE   LFO 3S"')
+every('ui_draw.c','groove_advanced?"ADVANCED   REPEAT 3S":"LIVE   REPEAT 3S"','"MODE   REPEAT 3S"')
+# Draw the Friendly Groove waveform and smile directly on the LCD canvas.
+change('ui_draw.c','/* The power-on splash','static void draw_uboot(void)', '''static void draw_splash(void){
+    const uint16_t bg=RGB(5,12,22), blue=RGB(122,210,255);
+    static const uint8_t bars[]={10,26,44,22,60,32,16,32,60,22,44,26,10};
+    lcd_fill(0,0,240,240,bg);
+    cv_begin(240,116,bg);
+    for(int i=0;i<13;i++){
+        int h=bars[i];
+        cv_rrect(44+12*i,41-h/2,8,h,4,i==4||i==8?0xffff:blue,bg);
+    }
+    for(int x=-38;x<=38;x++)
+        cv_rect(120+x,94-(x*x+32)/64,1,7,blue);
+    cv_blit(0,28);
+    cv_begin(240,66,bg);
+    cv_text_in(0,2-AF_M_CAP_Y,240,&AF_M,"F R I E N D L Y",blue,bg);
+    cv_text_in(0,24-AF_L_CAP_Y,240,&AF_L,"G R O O V E",0xffff,bg);
+    cv_blit(0,154);
+    lcd_sync();
+}
+''')
+
+change('ui_menu.c','    GFX_HOOK_ALIGN(0, HEAD_MY + AF_M_CAP_Y','ui.menu == 2 ? "ABOUT"', '    cv_text(5, HEAD_MY, &AF_M, ')

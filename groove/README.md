@@ -4,9 +4,9 @@ GPL-3.0-only. Overlay for [Sillage 3.9.1](https://github.com/lelacnoir-lab/Silla
 
 ## LIVE and ADVANCED
 
-The instrument starts in LIVE on each boot. Hold LFO alone for three seconds to switch either way. On the Pro use NOTE REPEAT. Release before turning a knob. Tapping opens LFO and turning a parameter knob while holding uses the existing momentary control. HOME, PLAY and the OCT buttons keep their normal behaviour. Switch on an ordinary page with menus, dialogs and held layers closed. The status appears on HOME with hints enabled.
+The instrument starts in LIVE on each boot. Hold LFO alone for three seconds to switch either way. On the Pro use NOTE REPEAT. Release before turning a knob. Tapping opens LFO and turning a parameter knob while holding uses the existing momentary control. HOME, PLAY and the OCT buttons keep their normal behaviour. Switch on an ordinary page with menus, dialogs and held layers closed. The top bar shows LIVE in light blue or ADVANCED in white even with hints off.
 
-![Live](fm1-contrast.png) ![Advanced](fm1-advanced.png)
+![Startup](fm1-boot.png) ![Live](fm1-contrast.png) ![Advanced](fm1-advanced.png)
 
 LIVE keeps the overview, preset browser, drum editor, basic engine controls, main envelope where available, first LFO, FX mix, scale and chord, arp, notes, pattern timing, mixer, tempo, pattern bank and projects. SELECT on NOTES still visits linked parts when stopped. The menu shows Display, Control and Audio. Performance shortcuts stay active.
 
