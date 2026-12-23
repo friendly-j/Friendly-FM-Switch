@@ -82,6 +82,19 @@ int main(int argc,char**argv){
  }
  assert(live_pattern(0)==3 && !live_pattern(1));
  seq_stop();frame();
+ for(int k=0;k<8;k++)assert(!ent_go(k,4));
+ scene_store(2);
+ for(int k=0;k<8;k++)assert(!ent_go(k,0));
+ assert(!scene_recall(2));
+ for(int k=0;k<8;k++)assert(live_pattern(k)==2);
+ lists.song=SONG_ON;seq_start();frame();
+ for(int i=0;i<790;i++){
+    for(int k=0;k<8;k++)seq_tick(&trk[k],div_samples(2));
+    frame();
+    if(i%128==20)for(int k=0;k<8;k++)assert(live_pattern(k)==(2+i/128)%6);
+ }
+ seq_stop();frame();
+ puts("PASS scene recall and six-section song loop on all eight tracks");
  printf("PASS linked playback and queued launch\n");
  printf("PASS %s 6144 steps, 24576 notes, 192 locks, names and resizing\n",argv[1]);
 }
