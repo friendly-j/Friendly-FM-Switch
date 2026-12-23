@@ -22,7 +22,23 @@ static void groove_shift_dial(int role,int steps){
 }
 int main(int argc,char**argv){
  ui_power_on();frame();bank_boot();
- if(argc==3&&argv[2][0]=='u'){
+ if(argc==4&&!strcmp(argv[2],"restore")){
+      FILE *in=fopen(argv[3],"rb");assert(in);
+      assert(fread(proj_slot,sizeof proj_slot,1,in)==1);
+      assert(fread(bk_ram,sizeof bk_ram,1,in)==1);
+      assert(fgetc(in)==EOF&&!ferror(in));fclose(in);
+      bank_boot();assert(pool_alloc()==NPAT);
+      for(int i=0;i<3;i++){
+        project_load(i);transport_req=0;frame();assert(proj_cur==i);
+        for(int k=0;k<6;k++)for(int j=0;j<12;j++){
+          assert(!ent_go(k,j));
+          int want=i&&k==5&&j==11?100+i:12+k*6+j/2;
+          assert(trk[k].step[j%2?63:0].note[0]==want);
+        }
+      }
+      puts("PASS fresh process restores all three songs");return 0;
+ }
+ if(argc>=3&&argv[2][0]=='u'){
   for(int slot=0;slot<3;slot++){
     project_new();transport_req=0;go_home();ui.home_scope=0;frame();
     for(int k=0;k<6;k++){
@@ -37,7 +53,14 @@ int main(int argc,char**argv){
       }
     }
     assert(!project_save(slot));
-    if(!slot && argv[2][1]=='c'){
+    if(!slot && argv[2][1]=='f'){
+      host_fail_program=20;
+      assert(project_save(1)&&!host_fail_program&&proj_cur==0&&!project_used(1));
+      bank_boot();project_load(0);transport_req=0;frame();
+      assert(!ent_go(5,11)&&trk[5].step[63].note[0]==47);
+      puts("PASS interrupted copy leaves destination empty and source readable");return 0;
+    }
+    if(!slot && argv[2][1]=='c'&&argc==4){
       for(int dst=1;dst<=2;dst++){
         assert(!project_save_as(dst,dst==1?"COPY B":"COPY C"));
         assert(proj_cur==dst);
@@ -47,15 +70,10 @@ int main(int argc,char**argv){
         assert(!project_save(dst));
       }
       assert(project_save(0)&&proj_cur==2);
-      bank_boot();assert(pool_alloc()==NPAT);
-      for(int i=0;i<3;i++){
-        project_load(i);transport_req=0;frame();assert(proj_cur==i);
-        for(int k=0;k<6;k++)for(int j=0;j<12;j++){
-          assert(!ent_go(k,j));
-          int want=i&&k==5&&j==11?100+i:12+k*6+j/2;
-          assert(trk[k].step[j%2?63:0].note[0]==want);
-        }
-      }
+      FILE *out=fopen(argv[3],"wb");assert(out);
+      assert(fwrite(proj_slot,sizeof proj_slot,1,out)==1);
+      assert(fwrite(bk_ram,sizeof bk_ram,1,out)==1);
+      assert(!fclose(out));
       puts("PASS independent Save As across all 216 records");return 0;
     }
   }

@@ -470,3 +470,8 @@ fail:ui_message("COPY ERROR");return 1;
 }
 static int keep_all(void)
 {''')
+# Simulator-only fault injection in the RAM backend.
+edit('bank.c','static uint8_t bk_ram[BK_NSECT][0x1000];','''static uint8_t bk_ram[BK_NSECT][0x1000];
+static int host_fail_program;''')
+edit('bank.c','    uint8_t *p = bk_at(off);','''    if(host_fail_program && !--host_fail_program)return -1;
+    uint8_t *p = bk_at(off);''')
