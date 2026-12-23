@@ -331,3 +331,100 @@ edit('ui_input.c','            else if(k==2)undo_step(s>0);','''            else
             }
             else if(k==2)undo_step(s>0);''')
 edit('params.c','{"CHAIN", FAM_SEQ, SC_TRACK, GR_CHAIN_SIMPLE','{"SECTIONS", FAM_SEQ, SC_TRACK, GR_CHAIN_SIMPLE')
+# One two-record edit fits inside an existing undo entry. Use the chunk
+# scratch area above its first record; pat_keep_rec uses that first record.
+edit("ui.c","static int undo_swap(undo_t *c)\n{","""static int section_swap(undo_t *);
+static void section_edit(int);
+static int undo_swap(undo_t *c)
+{
+    if(c->what==32)return section_swap(c);""")
+edit('ui_input.c','(k==1||k==2||grid_on())','(k||s>0||grid_on()) && (k!=3||grid_on())')
+edit('ui_input.c','                if(s>0){ui_message("LEFT TO CLEAR");continue;}','                if(s>0){section_edit(1);continue;}')
+edit('ui_layer.c','HOLD F5: THIS PART','HOLD F5: SECTION')
+edit('chain_simple.c','static void chain_simple_clear_parts(void){','''static void chain_simple_clear_parts(void){section_edit(0);}
+
+#define SEC_BYTES (2u*BK_REC)
+_Static_assert(__builtin_offsetof(undo_t,after)-__builtin_offsetof(undo_t,fm6)>=SEC_BYTES,"section undo fits");
+static uint8_t *section_backup(undo_t *c){
+    return (uint8_t*)c+__builtin_offsetof(undo_t,fm6);
+}
+// Read a consistent pair before modifying either half. Never evict queued
+// edits unless the transport is stopped and the bank can flush them.
+static int section_read(unsigned k,unsigned a){
+    if(transport_busy()||user_staged(k)||trk_keep(k))return 0;
+    while(pend_free()<2)if(pat_flush_one())return 0;
+    bk_bufc=0;
+    for(unsigned j=0;j<2;j++){
+        unsigned id=ent_pat(k,a+j);
+        if(id>=NPAT||pat_read(id,bk_buf+BK_REC*(1+j)))return 0;
+    }
+    return ent_pat(k,a)!=ent_pat(k,a+1);
+}
+static int section_apply(unsigned k,unsigned a,uint8_t *data,unsigned link){
+    for(unsigned j=0;j<2;j++)
+        if(pat_keep_rec(ent_pat(k,a+j),data+j*BK_REC))return 0;
+    lists.ent[k][a][1]=link;
+    lists.cur[k]=a;
+    if(pat_load(&trk[k],ent_pat(k,a)))return 0;
+    if(k==song.sel){ui.cursor=0;sel_drop();}
+    ui.force=1;return 1;
+}
+static int section_swap(undo_t *c){
+    unsigned k=c->trk-1,a=c->eng,old=lists.ent[k][a][1];
+    if(k!=song.sel||2*live_pattern(k)!=a||c->pid!=lists.ent[k][a][0]||
+       c->preset!=lists.ent[k][a+1][0]||!section_read(k,a)){
+        ui_message("RETURN TO SECTION");return 0;
+    }
+    // pat_load uses bk_buf, so swap into the undo entry before reloading.
+    uint8_t *saved=section_backup(c);
+    memcpy(bk_buf+3*BK_REC,saved,SEC_BYTES);
+    memcpy(saved,bk_buf+BK_REC,SEC_BYTES);
+    unsigned link=c->user;c->user=old;
+    return section_apply(k,a,bk_buf+3*BK_REC,link);
+}
+static void section_edit(int twice){
+    unsigned k=song.sel,a=2*live_pattern(k),n=chain_summary_total(k);
+    if(transport_busy()){ui_message("STOP TO EDIT");return;}
+    if(twice&&n>64){ui_message("128 MAX");return;}
+    if(!section_prepare(k,a)||!section_read(k,a)){ui_message("BANK BUSY");return;}
+    uint8_t *src=bk_buf+BK_REC,*out=bk_buf+3*BK_REC;
+    memcpy(out,src,SEC_BYTES);
+    unsigned link=lists.ent[k][a][1];
+    if(!twice){
+        for(int j=0;j<2;j++){uint8_t *p=out+j*BK_REC;rec_empty(p,0);p[7]=0;}
+    }else{
+        link=2*n>64?REPS_CHAIN:0;
+        for(unsigned j=0;j<(2*n>64?2:1);j++){
+            uint8_t *p=out+j*BK_REC;
+            unsigned len=2*n-j*64;if(len>64)len=64;
+            memcpy(p,src,8);p[2]=64+len;
+            for(unsigned i=0;i<len;i++){
+                unsigned from=(64*j+i)%n;
+                memcpy(p+BK_STEPS+i*9,src+BK_STEPS+from*9,9);
+                step_t group[4];uint8_t *dest=p+BK_NUDGE+3*(i/4);
+                nudge_unpack(group,src+BK_NUDGE+3*(from/4),4);
+                int v=group[from%4].nudge;
+                nudge_unpack(group,dest,4);group[i%4].nudge=v;nudge_pack(dest,group,4);
+            }
+            unsigned count=0;
+            for(unsigned pass=0;pass<2;pass++)for(unsigned m=0;m<(src[7]&127);m++){
+                uint8_t *ev=src+BK_MOT+m*4;
+                unsigned pos=ev[0]&63;
+                if(pos>=n){ui_message("HIDDEN LOCK");return;}
+                pos+=pass*n;
+                if(pos/64!=j)continue;
+                if(count>=2){ui_message("LOCK LIMIT");return;}
+                uint8_t *d=p+BK_MOT+4*count++;
+                memcpy(d,ev,4);d[0]=(ev[0]&192)|(pos&63);
+            }
+            p[7]=(src[7]&128)|count;
+        }
+    }
+    undo_label=twice?"DOUBLE":"CLEAR";
+    undo_push(32);undo.trk=k+1;undo.what=32;undo.keep=0;
+    undo.eng=a;undo.pid=lists.ent[k][a][0];undo.preset=lists.ent[k][a+1][0];
+    undo.user=lists.ent[k][a][1];memcpy(section_backup(&undo),src,SEC_BYTES);
+    if(!section_apply(k,a,out,link)){ui_message("EDIT FAILED");return;}
+    ui_message(twice?"DOUBLED":"SECTION CLEARED");
+}
+''','static uint32_t chain_summary_total(uint32_t k){')
