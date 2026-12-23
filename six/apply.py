@@ -428,3 +428,45 @@ static void section_edit(int twice){
     ui_message(twice?"DOUBLED":"SECTION CLEARED");
 }
 ''','static uint32_t chain_summary_total(uint32_t k){')
+# Copy into unreferenced records first. Publish new IDs only after slot commit.
+f='project.c'
+edit(f,'static void project_clean(void);','''static void project_clean(void);
+static int clone_patterns(project_t *);
+static void clone_attach(project_t *);''')
+edit(f,'    poly_live_flush();\n    if ((kr = keep_all()', '''    int clone=proj_cur<3 && slot!=proj_cur;
+    if(slot!=proj_cur && project_used(slot)){ui_message("USE EMPTY SLOT");return 1;}
+    poly_live_flush();
+    if ((kr = keep_all()''')
+edit(f,'    project_capture(p);\n    if (name)', '''    project_capture(p);
+    if(clone && clone_patterns(p))return 2;
+    if (name)''')
+for indent in ('        ','    '):
+ a='\n'+indent+'memcpy(&proj_slot[slot & 3u], &proj_wire, sizeof proj_wire);\n'+indent+'proj_name_get'
+ edit(f,a,a.replace('proj_name_get','if(clone)clone_attach(p);\n'+indent+'proj_name_get'))
+edit(f,'    if (keep_all() == 1) {\n        ui_way("PATTERNS FULL", WAY_PATTERNS);\n        return;\n    }\n    if (!project_restore_runtime','''    int err=keep_all();
+    if(err){ui_message(err==1?"PATTERNS FULL":"SAVE ERROR");return;}
+    if (!project_restore_runtime''')
+edit('bank.c','static int keep_all(void)\n{','''static void clone_attach(project_t *p){
+    memcpy(lists.ent,p->ent,sizeof lists.ent);
+    for(unsigned k=0;k<NTRK;k++)trk_pid[k]=lists.ent[k][lists.cur[k]%NENT][0];
+}
+static int clone_patterns(project_t *p){
+    unsigned need=0,room=0;
+    for(unsigned i=0;i<NPAT;i++)room+=!pool_used(i);
+    for(unsigned k=0;k<NTRK;k++)for(unsigned j=0;j<NENT;j++)
+        need+=p->ent[k][j][0]!=0;
+    if(need>room){ui_message("PATTERNS FULL");return 1;}
+    for(unsigned k=0;k<NTRK;k++)for(unsigned j=0;j<NENT;j++){
+        uint8_t *v=&p->ent[k][j][0];
+        if(!*v)continue;
+        unsigned id=pool_alloc();
+        if(*v>NPAT||id>=NPAT||pat_read(*v-1,bk_rec)||pat_keep_now(id,bk_rec))goto fail;
+        *v=id+1;
+    }
+    while(keep_waiting())if(pat_flush_one())goto fail;
+    p->sum=proj_sum(p);
+    return 0;
+fail:ui_message("COPY ERROR");return 1;
+}
+static int keep_all(void)
+{''')

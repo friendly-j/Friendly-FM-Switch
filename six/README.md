@@ -48,7 +48,7 @@ Simulator tests cover live length changes across step 64, drum lane merging, cle
 
 The host harness exercises both panels with simulated storage, address and undefined-behaviour sanitizers. It fills all 13,824 steps with 55,296 notes and 432 locks, flushes and rescans the bank, checks names and notes, and exercises playback, scenes and the native song loop. A separate run creates 108 patterns through K3/K4 and writes distinct boundary notes, changes only the last step of song 2 track 6 section F and checks all songs again. It simulates loss of the final commit header once per chunk and checks fallback. This does not simulate physical timing, flash wear or all power loss cases.
 
-Pending work includes migration and export/restore, full-bank reclamation after deleting songs, alternate edit paths and save-as isolation, the named arrangement editor, whole-track copying and melodic rhythm transfer. Only independently created songs were tested. Saving another copy of an existing project can share pattern IDs.
+Pending work includes migration and export/restore, full-bank reclamation after deleting songs, alternate edit paths and recovery of orphaned records, the named arrangement editor, whole-track copying and melodic rhythm transfer. Save As from a saved song to an empty slot now copies every listed pattern. Save first, duplicate, then edit the copy. Earlier edits may already be saved to the source by autosave. Switching to an occupied destination is refused. A failed write can leave unreferenced records. The simulator duplicates a full song twice, edits track 6 section F step 128 separately in each copy, rescans the bank and verifies boundary notes across all 216 records.
 
 ## Reproduce
 

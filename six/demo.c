@@ -37,6 +37,27 @@ int main(int argc,char**argv){
       }
     }
     assert(!project_save(slot));
+    if(!slot && argv[2][1]=='c'){
+      for(int dst=1;dst<=2;dst++){
+        assert(!project_save_as(dst,dst==1?"COPY B":"COPY C"));
+        assert(proj_cur==dst);
+        assert(!ent_go(5,11));
+        uint8_t n=100+dst;
+        put_step(&trk[5],63,1,&n,ST_NOTE,0);
+        assert(!project_save(dst));
+      }
+      assert(project_save(0)&&proj_cur==2);
+      bank_boot();assert(pool_alloc()==NPAT);
+      for(int i=0;i<3;i++){
+        project_load(i);transport_req=0;frame();assert(proj_cur==i);
+        for(int k=0;k<6;k++)for(int j=0;j<12;j++){
+          assert(!ent_go(k,j));
+          int want=i&&k==5&&j==11?100+i:12+k*6+j/2;
+          assert(trk[k].step[j%2?63:0].note[0]==want);
+        }
+      }
+      puts("PASS independent Save As across all 216 records");return 0;
+    }
   }
   bank_boot();assert(pool_alloc()==NPAT);
   for(int slot=2;slot>=0;slot--){
