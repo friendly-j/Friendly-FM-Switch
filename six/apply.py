@@ -71,3 +71,26 @@ edit(f,'static uint32_t chain_summary_total(uint32_t k){',"""static uint32_t cha
     return chain_part_len(k,a)+(ent_link(k,a)?chain_part_len(k,a+1):0);
 }
 ""","/* Compact part strip")
+edit("ui.c","static char sections[6][8];",'static char sections[6][8] __attribute__((section(".pool")));')
+edit("project.c","static void project_new(void)\n{","static void project_new(void)\n{\n    memset(sections,0,48);")
+edit("bank.c","    if (!lists.song && !((chain_simple_mask>>k)&1u))\n        return 0;","")
+edit("chain_simple.c","static void live_pick(int delta){","""// Lazy allocation. Never overwrite another project's occupied slots.
+static int section_prepare(unsigned k,unsigned a){
+    if(bank_used(k,a)&&bank_used(k,a+1))return 1;
+    if(transport_busy()||lists.song||trk_keep(k))return 0;
+    for(unsigned e=a;e<=a+1;e++){
+        if(bank_used(k,e))continue;
+        if(lists.ent[k][e][0])return 0;
+        unsigned id=pool_alloc();if(id==NPAT)return 0;
+        memset(bk_rec,0,BK_REC);rec_empty(bk_rec,&trk[k]);
+        bk_rec[2]=64+(e==a?16:64);
+        if(pat_keep_now(id,bk_rec))return 0;
+        lists.ent[k][e][0]=id+1;lists.ent[k][e][1]=0;
+    }
+    return 1;
+}
+static void live_pick(int delta){""")
+edit('chain_simple.c','if(!bank_used(k,dest*2)){ui_message("EMPTY");return;}', '''if(!section_prepare(k,cur*2)||!section_prepare(k,dest*2)){
+        ui_message(transport_busy()?"STOP TO CREATE":"BANK BUSY");return;
+    }''')
+edit('chain_simple.c','if(!bank_used(k,a)||!bank_used(k,a+1)||trk_keep(k))','if(!section_prepare(k,a)||trk_keep(k))')

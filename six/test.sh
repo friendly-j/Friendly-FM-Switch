@@ -10,5 +10,6 @@ for board in fm1 smk37; do
     sed 's/^int main(void)/int upstream_main(void)/' "$src" > "$tmp/host.inc"
     "${CC:-cc}" -std=gnu11 -w -g -fsanitize=address,undefined -fno-sanitize-recover=all -DFELUCCA_CDC=0 \
         -I"$tmp" -Itests -Igenerated -Ifirmware/src -Ifirmware/hal "${flags[@]}" "$here/demo.c" -lm -o "$tmp/$board"
+    "$tmp/$board" "$board" fresh
     "$tmp/$board" "$board"
 done

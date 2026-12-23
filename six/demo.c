@@ -15,8 +15,19 @@ static void capture(const char *board,const char *view){
     assert(fwrite(host_screen,1,sizeof host_screen,f)==sizeof host_screen);
     fclose(f);
 }
+static void groove_shift_dial(int role,int steps){
+    unsigned b=1u<<panel.btn[B_HOME];
+    fm1_in.buttons|=b;host_pressed|=b;frame();dial(role,steps);
+    fm1_in.buttons&=~b;frame();assert(!ui.menu);
+}
 int main(int argc,char**argv){
  ui_power_on();frame();bank_boot();
+ if(argc==3){
+    dial(EN_K3,1);assert(live_pattern(0)==1);
+    dial(EN_K4,112);assert(chain_summary_total(0)==128);
+    groove_shift_dial(EN_K3,1);assert(nm.kind==NK_SECTION && nm.slot==1);
+    puts("PASS empty project, K3, K4 and Shift + K3");return 0;
+ }
  const char *names[]={"INTRO","VERSE","CHORUS","MIDDLE 8","SOLO","OUTRO"};
  for(int j=0;j<6;j++){
     name_open(NK_SECTION,j);str_cpy(nm.s,names[j],sizeof nm.s);nm.len=nm.cur=str_len(nm.s);name_ok();
@@ -56,5 +67,21 @@ int main(int argc,char**argv){
  frames(2400);capture(argv[1],"chorus");
  dial(EN_K4,-64);assert(chain_summary_total(0)==64);
  dial(EN_K4,64);assert(chain_summary_total(0)==128);assert(!ent_go(0,5)&&TSEL->step[63].note[1]==45);
+ dial(EN_K3,-2);seq_start();
+ for(int i=0;i<300;i++){
+   for(int k=0;k<8;k++)seq_tick(&trk[k],div_samples(2));
+   frame();
+   for(int k=0;k<8;k++)assert(live_pattern(k)==0);
+   if(i==80)assert(lists.cur[0]==1);
+   if(i==145)assert(lists.cur[0]==0);
+ }
+ dial(EN_K3,3);
+ for(int i=0;i<260;i++){
+   for(int k=0;k<8;k++)seq_tick(&trk[k],div_samples(2));
+   frame();
+ }
+ assert(live_pattern(0)==3 && !live_pattern(1));
+ seq_stop();frame();
+ printf("PASS linked playback and queued launch\n");
  printf("PASS %s 6144 steps, 24576 notes, 192 locks, names and resizing\n",argv[1]);
 }
