@@ -22,6 +22,49 @@ static void groove_shift_dial(int role,int steps){
 }
 int main(int argc,char**argv){
  ui_power_on();frame();bank_boot();
+ if(argc==3&&!strcmp(argv[2],"volatile")){
+    host_storage=0;bank_boot();project_new();transport_req=0;go_home();ui.home_scope=0;frame();
+    for(int k=0;k<6;k++){
+      track_select(k);frame();
+      for(int j=0;j<6;j++){
+        if(j)dial(EN_K3,1);
+        assert(live_pattern(k)==j);
+      }
+      for(int j=5;j>=0;j--){
+        if(j<5)dial(EN_K3,-1);
+        assert(live_pattern(k)==j);
+        for(int n=17;n<=128;n++){
+          dial(EN_K4,1);
+          if(chain_summary_total(k)!=n)fprintf(stderr,"track %d section %d expected %d got %u\n",k,j,n,chain_summary_total(k));
+          assert(chain_summary_total(k)==n);
+        }
+        for(int n=127;n>=1;n--){dial(EN_K4,-1);assert(chain_summary_total(k)==n);}
+        dial(EN_K4,79);assert(chain_summary_total(k)==80);
+      }
+    }
+    track_select(0);frame();
+    for(int j=0;j<6;j++){
+      if(j)dial(EN_K3,1);
+      assert(live_pattern(0)==j&&chain_summary_total(0)==80);
+      uint8_t n=60+j;put_step(TSEL,0,1,&n,ST_NOTE,0);
+      dial(EN_K4,48);assert(chain_summary_total(0)==128);
+      if(j<2){assert(!ent_go(0,2*j+1));put_step(TSEL,63,1,&n,ST_NOTE,0);}
+    }
+    for(int j=5;j>=0;j--){
+      if(j<5)dial(EN_K3,-1);
+      assert(live_pattern(0)==j&&chain_summary_total(0)==128);
+      assert(TSEL->step[0].note[0]==60+j);
+      if(j<2){assert(!ent_go(0,2*j+1));assert(TSEL->step[63].note[0]==60+j);}
+      dial(EN_K4,-48);assert(chain_summary_total(0)==80);
+      dial(EN_K4,-1);assert(chain_summary_total(0)==79);
+    }
+    assert(!ent_go(0,1)&&TSEL->step[63].note[0]==60);
+    assert(!ent_go(0,5));uint8_t x=90;put_step(TSEL,0,1,&x,ST_NOTE,0);
+    assert(trk_keep(0)&&TSEL->step[0].note[0]==90);
+    assert(!pat_read(ent_pat(0,0),bk_rec));
+    puts("PASS RAM notes on A-F, hidden step 128 and capacity refusal");
+    puts("PASS no flash A-F-A, all six tracks, 128 down to 1, 80");return 0;
+ }
  if(argc==4&&!strcmp(argv[2],"restore")){
       FILE *in=fopen(argv[3],"rb");assert(in);
       assert(fread(proj_slot,sizeof proj_slot,1,in)==1);

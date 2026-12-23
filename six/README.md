@@ -1,8 +1,12 @@
-# Friendly Groove • E1 emulator test
+# Friendly Groove • E2 emulator test
 
 ![Six-track LIVE overview with CHORUS selected](fm1-chorus.png)
 
 **Emulator only. Never flash these files to hardware.** Use a fresh empty emulator profile for each model. Load the matching .fwsc or use the app.bin for a raw application loader. Storage depends on emulator support for flash. Preserve your existing profile separately. The layout overlaps user samples and old pattern storage. Installing it on a populated unit could destroy data. The existing test firmware uses a different bank format.
+
+## E2 temporary memory
+
+If a pattern change shows RAM ONLY, the emulator has no usable flash. All six tracks can navigate A–F and set 1–128 steps. Eight populated 64-step halves fit across the session. Empty halves only need timing data. Hidden notes still count. Paired edits require two free halves. Save As is disabled and closing or restarting can lose the session. The full capacity below requires working flash.
 
 ## Capacity
 

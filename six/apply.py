@@ -504,3 +504,61 @@ static int section_store_ok(void){
 }
 #endif
 static int bk_head(uint32_t i, bk_hdr_t *h)''')
+edit('bank.c','#define BK_ON 1\nstatic uint8_t bk_ram','static int host_storage=1;\n#define BK_ON host_storage\nstatic uint8_t bk_ram')
+# In emulators without NOR, reuse boot headers and the otherwise idle write queue.
+f='bank.c'
+edit(f,'static void bank_boot(void)\n{\n    static bk_hdr_t h[BK_NSECT] __attribute__((section(".pool")));','''static union {
+    bk_hdr_t headers[BK_NSECT];
+    struct { uint8_t timing[BK_POOL][5],owner[PEND_N]; } ram;
+} startup __attribute__((section(".pool")));
+static void bank_boot(void)
+{
+    bk_hdr_t *h=startup.headers;
+    memset(&startup,0,sizeof startup);''')
+edit(f,'static int pat_read(uint32_t id, uint8_t *r)\n{','''static void rec_empty(uint8_t *,const track_t *);
+static unsigned ram_slot(unsigned id){
+    for(unsigned i=0;i<PEND_N;i++)if(startup.ram.owner[i]==id+1)return i;
+    return PEND_N;
+}
+static int ram_put(unsigned id,const uint8_t *r){
+    unsigned i=ram_slot(id);
+    bk_bufc=0;
+    rec_empty(bk_buf,0);
+    if(bk_ver(r[0])&&((r[7]&127)||memcmp(r+8,bk_buf+8,BK_REC-8))){
+        if(i==PEND_N){
+            for(i=0;i<PEND_N&&startup.ram.owner[i];i++);
+            if(i==PEND_N){ui_message("RAM FULL");return 1;}
+        }
+        startup.ram.owner[i]=id+1;
+        memcpy(pend_rec[i],r,BK_REC);
+    }else if(i<PEND_N)startup.ram.owner[i]=0;
+    memcpy(startup.ram.timing[id],r+2,5);
+    startup.ram.timing[id][0]=(r[2]-64)|(r[7]&128);
+    bk.len[id]=bk_ver(r[0])?r[2]-64:0;
+    bk.div[id]=r[3]-64;
+    bk.gen++;
+    return 0;
+}
+static int pat_read(uint32_t id, uint8_t *r)
+{
+    if(!BK_ON){
+        if(id>=BK_POOL||!bk.len[id])return 1;
+        unsigned i=ram_slot(id);
+        if(i<PEND_N)memcpy(r,pend_rec[i],BK_REC);
+        else {rec_empty(r,0);memcpy(r+2,startup.ram.timing[id],5);r[7]=r[2]&128;r[2]=64+bk.len[id];}
+        return 0;
+    }''')
+edit(f,'static int pat_keep_rec(uint32_t id, const uint8_t *r)\n{','''static int pat_keep_rec(uint32_t id, const uint8_t *r)
+{
+    if(!BK_ON)return id>=BK_POOL||ram_put(id,r);''')
+edit(f,'    if (!BK_ON)\n        return 0;\n    if (!trk_pid[k]', '    if (!trk_pid[k]')
+edit(f,'    return pat_keep_rec(id, r) && (transport_busy()', '    return pat_keep_rec(id, r) && (!BK_ON || transport_busy()')
+edit('chain_simple.c','    while(pend_free()<2)if(pat_flush_one())return 0;','''    if(!BK_ON){
+        unsigned room=0;
+        for(unsigned i=0;i<PEND_N;i++)room+=!startup.ram.owner[i];
+        if(room<2)return 0;
+    }
+    while(pend_free()<2)if(pat_flush_one())return 0;''')
+edit('bank.c','static int clone_patterns(project_t *p){','''static int clone_patterns(project_t *p){
+    if(!BK_ON){ui_message("NO FLASH");return 1;}''')
+edit('chain_simple.c','    entry_ui(dest*2);ui.cursor=0;ui.force=1;', '    if(!entry_go(k,dest*2)&&!BK_ON)ui_message("RAM ONLY");ui.cursor=0;ui.force=1;')
