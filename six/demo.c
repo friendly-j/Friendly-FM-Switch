@@ -60,6 +60,15 @@ int main(int argc,char**argv){
   }
   track_select(5);track_select(6);assert(song.sel==5);
   assert(!section_prepare(6,0));assert(!section_prepare(0,12));
+  // Exercise every sector, discard the newest header as if power failed
+  // before commit, and require the earlier valid copy after a rescan.
+  for(unsigned c=0;c<BK_CHUNKS;c++){
+    unsigned old=bk.sect[c];assert(!bk_load(c));
+    bk_buf[8]^=1;assert(!bk_write(c));assert(bk.sect[c]!=old);
+    memset(bk_ram[bk.sect[c]-1],255,256);
+    bank_boot();assert(bk.sect[c]==old);assert(pool_alloc()==NPAT);
+  }
+  puts("PASS simulated interrupted commit recovery across 36 chunks");
   puts("PASS full bank update isolated to song 2 track 6 pattern F step 128");
   puts("PASS three songs created via K3/K4 with 108 distinct first and last notes");return 0;
  }
