@@ -160,6 +160,28 @@ int main(int argc,char**argv){
  }
  seq_stop();frame();
  puts("PASS scene recall and six-section song loop on all six tracks");
+ lists.song=SONG_OFF;track_select(4);go_home();ui.home_scope=0;frame();dial(EN_K3,5);assert(live_pattern(4)==5);
+ seq_start();frame();
+ uint32_t before=bk.top;
+ dial(EN_K4,-64);assert(chain_summary_total(4)==64);
+ seq_tick(TSEL,div_samples(2));frame();
+ dial(EN_K4,1);assert(chain_summary_total(4)==65);
+ for(int i=0;i<68&&lists.cur[4]!=11;i++){seq_tick(TSEL,div_samples(2));frame();}
+ assert(lists.cur[4]==11 && TSEL->p[P_SLEN]==1);
+ dial(EN_K4,-2);seq_tick(TSEL,div_samples(2));frame();
+ assert(lists.cur[4]==10 && TSEL->p[P_SLEN]==63);
+ dial(EN_K4,-62);seq_tick(TSEL,div_samples(2));frame();
+ assert(TSEL->p[P_SLEN]==1);
+ dial(EN_K4,127);seq_tick(TSEL,div_samples(2));frame();
+ assert(chain_summary_total(4)==128);
+ dial(EN_K4,-27);seq_tick(TSEL,div_samples(2));frame();
+ track_select(1);dial(EN_K4,-100);seq_tick(TSEL,div_samples(2));frame();
+ assert(chain_summary_total(1)==28 && chain_summary_total(4)==101);
+ assert(bk.top==before);seq_stop();frame();
+ assert(!project_save(0));bank_boot();project_load(0);transport_req=0;frame();
+ assert(chain_summary_total(1)==28 && chain_summary_total(4)==101);
+ track_select(4);dial(EN_K4,27);assert(!ent_go(4,11)&&TSEL->step[63].note[1]==51);
+ puts("PASS K4 playback 64/65, 1/128, background resize, persistence and hidden notes");
  printf("PASS linked playback and queued launch\n");
  printf("PASS %s 3 songs, 13824 steps, 55296 notes, 432 locks, names and resizing\n",argv[1]);
 }

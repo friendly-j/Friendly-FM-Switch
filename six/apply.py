@@ -138,3 +138,69 @@ for unit,signature in [('voice.c','static void trk_note_on(track_t *t, uint32_t 
  edit(unit,signature+'\n{',signature+'\n{\n    if(t==&trk[6]||t==&trk[7])return;')
 edit('chain_simple.c','    if(bank_used(k,a)&&bank_used(k,a+1))return 1;', '''    if(k>=6||a>=12)return 0;
     if(bank_used(k,a)&&bank_used(k,a+1))return 1;''')
+# Pending lengths are per logical section. Audio reads only this tiny table,
+# never the flash driver or a record being rewritten by the UI.
+edit("seq.c","static volatile uint8_t groove_total",'''static volatile uint8_t resize_to[8][6];
+static volatile uint8_t groove_total''')
+edit("launch.c","    if(groove_total[k]){",'''    groove_part[k]=q->slot&1u;
+    groove_total[k]=q->slot<12?resize_to[k][q->slot/2]:0;
+    if(groove_total[k])t->p[P_SLEN]=groove_len(k);
+''','    else if(poly_live_len[k])' if '    else if(poly_live_len[k])' in (src/'launch.c').read_text() else 'else if(poly_live_len[k])')
+edit('launch.c','launch_q[k].slot==1 && launch_q[k].adv','(launch_q[k].slot&1u) && launch_q[k].adv')
+edit('bank.c','groove_total[k]<=64 && !cur','groove_total[k]<=64 && !(cur&1u)')
+edit('project.c','    memset((void*)groove_total,0,sizeof groove_total);','    memset((void*)resize_to,0,sizeof resize_to);\n    memset((void*)groove_total,0,sizeof groove_total);')
+edit('ui.c','  if(groove_total[k])groove_finish(k);','  groove_finish(k);')
+f='chain_simple.c'
+edit(f,'static int live_single(uint32_t);','''static void groove_finish(uint32_t k){
+    for(unsigned s=0;s<6;s++){
+        unsigned n=resize_to[k][s],a=2*s;
+        if(!n)continue;
+        // If stopped mid-shrink, leave the hidden half before unlinking it.
+        if(n<=64 && lists.cur[k]==a+1 && ent_go(k,a))goto busy;
+        for(unsigned i=0;i<(n>64?2u:1u);i++){
+            unsigned len=i?n-64:n>64?64:n,id=ent_pat(k,a+i);
+            if(id>=NPAT)goto busy;
+            if(lists.cur[k]==a+i){
+                trk[k].p[P_SLEN]=len;motion_rebase(&trk[k]);
+                if(k==song.sel)ui.cursor%=len;
+                if(trk_keep(k))goto busy;
+            }else if(pool_len(id)!=len){
+                if(pat_read(id,bk_rec))goto busy;
+                bk_rec[2]=len+64;
+                if(pat_keep_now(id,bk_rec))goto busy;
+            }
+        }
+        lists.ent[k][a][1]=n>64?REPS_CHAIN:0;
+        resize_to[k][s]=0;
+        if(lists.cur[k]/2==s)groove_total[k]=0;
+        ui.force=1;
+    }
+    return;
+busy: ui_message("RESIZE PENDING");
+}
+''','static uint32_t live_pattern(')
+edit(f,'static int live_single(uint32_t k){','','static void groove_steps(')
+edit(f,'    if(transport_busy()){ui_message("STOP TO RESIZE");return;}', '''    if(song.playing){
+        launch_t *q=&launch_q[k];
+        if(lists.song||user_staged(k)||poly_pending_len[k]||poly_live_len[k]||q->done){
+            ui_message("TIMING BUSY");return;
+        }
+        unsigned n=clamp((int)chain_summary_total(k)+delta,1,128);
+        if(!bank_used(k,a)||!bank_used(k,a+1)){
+            ui_message("STOP TO CREATE");return;
+        }
+        unsigned guard=motion_guard();
+        if(!q->done && song.playing){
+            unsigned part=lists.cur[k]&1u;
+            groove_part[k]=part;
+            resize_to[k][a/2]=groove_total[k]=n;
+            lists.ent[k][a][1]=(part||n>64)?REPS_CHAIN:0;
+            if(n<=64&&!part&&q->adv)q->armed=0;
+            ui.force=1;
+        }
+        motion_unguard(guard);
+        return;
+    }
+    if(transport_busy())return;''')
+edit(f,'    if(!bank_used(k,a))return trk[k].p[P_SLEN];','''    if(resize_to[k][a/2])return resize_to[k][a/2];
+    if(!bank_used(k,a))return trk[k].p[P_SLEN];''')
