@@ -1,10 +1,18 @@
-# Friendly Groove • E2 emulator test
+# Friendly Groove • E3 emulator test
 
 ![Six-track LIVE overview with CHORUS selected](fm1-chorus.png)
 
 **Emulator only. Never flash these files to hardware.** Use a fresh empty emulator profile for each model. Load the matching .fwsc or use the app.bin for a raw application loader. Storage depends on emulator support for flash. Preserve your existing profile separately. The layout overlaps user samples and old pattern storage. Installing it on a populated unit could destroy data. The existing test firmware uses a different bank format.
 
-## E2 temporary memory
+## E3 manual effects and instrument controls
+
+REC defaults to notes only. Manual sound settings follow the track across sections using the same sound. Loading a new preset or recalling a different sound can still change them. Existing FX and instrument events are bypassed by default. Note gate locks still play.
+
+In FULL, open SEQ > AUTOMATION on the selected track. K1 left returns to the top row. K3 right enables FX AUTO for this track. With REC armed and playback running, supported knobs such as distortion, chorus, delay, reverb and envelope controls write events. K2 controls playback for the current half. New events enable playback. The second FX page, quick EQ and noise reduction stay manual. K3 left restores manual values. Entering LIVE, loading or starting a song project switches FX AUTO off on all tracks without erasing events.
+
+To remove automation, stop playback and select the correct 64-step half. On the Automation top row turn K4 right and press OCT+ twice to confirm. CLEAR removes events and parameter locks, including gate locks, from this half only. Notes remain. Use K3 left instead to bypass without deleting.
+
+## E3 temporary memory
 
 If a pattern change shows RAM ONLY, the emulator has no usable flash. All six tracks can navigate A–F and set 1–128 steps. Eight populated 64-step halves fit across the session. Empty halves only need timing data. Hidden notes still count. Paired edits require two free halves. Save As is disabled and closing or restarting can lose the session. The full capacity below requires working flash.
 

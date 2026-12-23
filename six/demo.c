@@ -22,6 +22,41 @@ static void groove_shift_dial(int role,int steps){
 }
 int main(int argc,char**argv){
  ui_power_on();frame();bank_boot();
+ if(argc==3&&!strcmp(argv[2],"fx")){
+    project_new();transport_req=0;go_home();ui.home_scope=0;track_select(0);frame();
+    dial(EN_K4,112);assert(!fx_auto);
+    track_t *t=TSEL;uint8_t pitch=55;
+    put_step(t,0,1,&pitch,ST_NOTE,0);
+    assert(!motion_set_event(t,0,P_REV,20)&&!motion_set_lock(t,1,P_ATK,3));
+    seq_start();song.rec=1;
+    for(int i=0;i<40;i++){
+        t->p[P_REV]=60+i;t->p[P_ATK]=10+i;
+        assert(!motion_capture(t,P_REV,60+i)&&!motion_capture(t,P_ATK,10+i));
+        motion_step(t,i%2,&motion,1);
+        assert(t->p[P_REV]==60+i&&t->p[P_ATK]==10+i&&!motion_full);
+    }
+    seq_stop();song.rec=0;
+    assert(t->p[P_REV]==99&&t->p[P_ATK]==49);
+    for(int j=0;j<12;j++){
+        assert(section_prepare(0,j&~1)&&!ent_go(0,j));
+        assert(t->p[P_REV]==99&&t->p[P_ATK]==49);
+    }
+    assert(!ent_go(0,0));
+    groove_advanced=1;ui.home=0;chain_simple_page(GR_EVENTS);frame();
+    assert(ui.ev_top&&cur_page()->graph==GR_EVENTS);
+    dial(EN_K3,1);assert(fx_auto==1);
+    seq_start();motion_step(t,0,&motion,1);assert(t->p[P_REV]==20);
+    unsigned key=1u<<panel.btn[B_LFO];
+    fm1_in.buttons|=key;host_pressed|=key;frame();frames(1552);fm1_in.buttons&=~key;frame();
+    assert(!groove_advanced&&!fx_auto&&t->p[P_REV]==99);
+    seq_stop();song.rec=0;groove_advanced=1;ui.home=0;chain_simple_page(GR_EVENTS);frame();
+    dial(EN_K4,1);press(B_OCTUP);assert(ui.confirm==CF_CLEAR_MOTION);
+    press(B_OCTUP);assert(!ui.confirm&&t->step[0].note[0]==pitch&&!motion_count(t));
+    dial(EN_K3,1);seq_start();song.rec=1;
+    t->p[P_REV]=15;assert(!motion_capture(t,P_REV,15)&&motion_count(t)==1);
+    seq_stop();song.rec=0;dial(EN_K3,-1);assert(!fx_auto);
+    puts("PASS FX and envelope manual through A-F, opt-in recording and playback, restore, clear");return 0;
+ }
  if(argc==3&&!strcmp(argv[2],"volatile")){
     host_storage=0;bank_boot();project_new();transport_req=0;go_home();ui.home_scope=0;frame();
     for(int k=0;k<6;k++){

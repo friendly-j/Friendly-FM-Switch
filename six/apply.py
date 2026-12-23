@@ -562,3 +562,36 @@ edit('chain_simple.c','    while(pend_free()<2)if(pat_flush_one())return 0;','''
 edit('bank.c','static int clone_patterns(project_t *p){','''static int clone_patterns(project_t *p){
     if(!BK_ON){ui_message("NO FLASH");return 1;}''')
 edit('chain_simple.c','    entry_ui(dest*2);ui.cursor=0;ui.force=1;', '    if(!entry_go(k,dest*2)&&!BK_ON)ui_message("RAM ONLY");ui.cursor=0;ui.force=1;')
+# E3. Track-local automation opt-in. Never persist an armed control.
+f='motion.c'
+edit(f,'static uint8_t motion_base_valid, motion_full;', '''static uint8_t motion_base_valid, motion_full;
+static volatile uint8_t fx_auto;
+static int fx_enabled(unsigned k){return (fx_auto>>k)&1u;}''')
+edit(f,'    if (!rec_on(t) || t != TSEL) {','    if (!fx_enabled(k) || !rec_on(t) || t != TSEL) {')
+edit(f,'        if (t == TSEL)\n            take_knob','        if (t == TSEL && fx_enabled(k))\n            take_knob')
+edit(f,'        if (e->place != (k << 6 | step) || (e->lock && !play)) continue;', '''        if (e->place != (k << 6 | step) || (e->lock && !play)) continue;
+        if(!fx_enabled(k) && !(e->lock && id==P_SGATE))continue;''')
+edit(f,'static void motion_rebase(track_t *t)','''static void fx_arm(unsigned mask){
+    unsigned f=motion_guard(),old=fx_auto;
+    fx_auto=mask;
+    for(unsigned k=0;k<6;k++)if((old&~mask)&(1u<<k))motion_restore(&trk[k]);
+    motion_unguard(f);
+}
+static void motion_rebase(track_t *t)''')
+edit('ui_input.c','groove_advanced^=1;theme_apply();','groove_advanced^=1;if(!groove_advanced)fx_arm(0);theme_apply();')
+edit('ui_events.c','            motion_set_enabled(t, s > 0);','''            motion_set_enabled(t, s > 0);
+        else if(slot==2u && groove_advanced){
+            unsigned bit=1u<<song.sel;
+            fx_arm(s>0?fx_auto|bit:fx_auto&~bit);
+            ui.force=1;
+        }''')
+edit('ui.c','    ui.act2 = ui.ev_del = ui.ev_top = 0;','    ui.act2 = ui.ev_del = 0;ui.ev_top=pg->graph==GR_EVENTS;')
+edit('ui_draw.c','            draw_column(2, "", "", "", VR_THEME, -1, ICON_NONE);\n            draw_act_column(3, "CLEAR", motion_count(t)', '''            draw_column(2, "FX AUTO",fx_enabled(song.sel)?"ON":"OFF","",VR_LIVE,-1,ICON_AUTO);
+            draw_act_column(3, "CLEAR", motion_count(t)''')
+edit('ui_draw.c','a[7] = (char)(\'1\' + k % NTRK);\n        break;\n    case CF_OVR_USER:', '''a[7] = (char)('1' + k % NTRK);
+        str_cpy(b,"This half incl. locks",40);
+        break;
+    case CF_OVR_USER:''')
+edit('project.c','    if (p != input) memcpy(p, input, sizeof *p);','    fx_arm(0);\n    if (p != input) memcpy(p, input, sizeof *p);')
+edit('project.c','static void project_new(void)\n{','static void project_new(void)\n{\n    fx_arm(0);')
+edit('motion.c','            if ((e->place >> 6) != k || MOTION_ID(e) != id || e->lock || s > (int32_t)step', '            if (!fx_enabled(k) || (e->place >> 6) != k || MOTION_ID(e) != id || e->lock || s > (int32_t)step')
