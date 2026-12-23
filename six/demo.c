@@ -76,6 +76,25 @@ int main(int argc,char**argv){
     dial(EN_K3,1);assert(live_pattern(0)==1);
     dial(EN_K4,112);assert(chain_summary_total(0)==128);
     groove_shift_dial(EN_K3,1);assert(nm.kind==NK_SECTION && nm.slot==1);
+    name_close();go_home();frame();
+    track_select(0);host_preset(TSEL,ENGI_DRUM,0);frame();
+    go_page(GR_ROLL);ui.lane=2;frame();assert(grid_on());
+    groove_shift_dial(EN_K2,1);assert(lists.cur[0]==3);
+    grid_hit(TSEL,63,2,1);grid_acc(TSEL,63,2,1);grid_hit(TSEL,2,2,1);
+    TSEL->step[63].vel=111;TSEL->step[63].nudge=3;TSEL->step[63].probability=68;
+    groove_shift_dial(EN_K4,-1);assert(rhythm.size==64);
+    groove_shift_dial(EN_K2,-1);assert(lists.cur[0]==2);
+    go_home();track_select(1);host_preset(TSEL,ENGI_DRUMX,0);frame();
+    dial(EN_K4,112);go_page(GR_ROLL);ui.lane=4;frame();
+    groove_shift_dial(EN_K2,1);assert(lists.cur[1]==1);ui.lane=4;
+    grid_hit(TSEL,2,1,1);TSEL->step[2].vel=40;
+    groove_shift_dial(EN_K4,1);
+    assert(TSEL->step[2].vel==40 && TSEL->step[2].hit==18);
+    assert(TSEL->step[63].hit==16 && TSEL->step[63].acc==16);
+    assert(TSEL->step[63].vel==111 && TSEL->step[63].nudge==3 && TSEL->step[63].probability==68);
+    groove_shift_dial(EN_K3,-1);assert(TSEL->step[2].hit==2 && !TSEL->step[63].hit);
+    groove_shift_dial(EN_K3,1);assert(TSEL->step[63].hit==16);
+    puts("PASS DRUM to DRUM-X rhythm merge, step 128, undo and redo");
     puts("PASS empty project, K3, K4 and Shift + K3");return 0;
  }
  for(unsigned i=0;i<BK_NSECT;i++){

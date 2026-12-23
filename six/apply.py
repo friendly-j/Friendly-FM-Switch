@@ -204,3 +204,64 @@ edit(f,'    if(transport_busy()){ui_message("STOP TO RESIZE");return;}', '''    
     if(transport_busy())return;''')
 edit(f,'    if(!bank_used(k,a))return trk[k].p[P_SLEN];','''    if(resize_to[k][a/2])return resize_to[k][a/2];
     if(!bank_used(k,a))return trk[k].p[P_SLEN];''')
+# Shift turns on the NOTES page. Copy only rhythm attributes; preserve
+# destination step settings wherever another lane has already set them.
+edit('ui_input.c','static void live_track(int delta){','''static struct {
+    uint8_t size;
+    struct {uint8_t hit,vel,probability,flags,cond;int8_t nudge;} step[64];
+} rhythm __attribute__((section(".ramx")));
+static void rhythm_turn(int d){
+    track_t *t=TSEL;
+    unsigned n=t->p[P_SLEN],l=ui.lane%NLANE;
+    if(d<0){
+        unsigned hits=0;
+        for(unsigned i=0;i<n;i++){
+            step_t *s=&t->step[i];
+            rhythm.step[i].hit=(step_lanes(s)>>l)&1u;
+            if(!rhythm.step[i].hit)continue;
+            hits++;
+            if((step_accents(s)>>l)&1u)rhythm.step[i].hit=2;
+            rhythm.step[i].vel=s->vel;rhythm.step[i].probability=s->probability;
+            rhythm.step[i].flags=s->flags&~SF_ACCENT;
+            rhythm.step[i].cond=s->cond;rhythm.step[i].nudge=s->nudge;
+        }
+        rhythm.size=hits?n:0;
+        ui_message(hits?"RHYTHM COPIED":"EMPTY LANE");return;
+    }
+    if(!rhythm.size){ui_message("COPY FIRST");return;}
+    if(n<rhythm.size){ui_message("EXTEND STEPS");return;}
+    unsigned i=0;
+    for(;i<rhythm.size;i++)
+        if(rhythm.step[i].hit && !(step_lanes(&t->step[i])&(1u<<l)))break;
+    if(i==rhythm.size){ui_message("NO NEW HITS");return;}
+    tl_undo_take(t,"RHYTHM");
+    for(;i<rhythm.size;i++){
+        step_t *s=&t->step[i];
+        if(!rhythm.step[i].hit || (step_lanes(s)&(1u<<l)))continue;
+        unsigned occupied=step_lanes(s);
+        grid_hit(t,i,l,1);
+        if(!occupied){
+            s->vel=rhythm.step[i].vel;s->probability=rhythm.step[i].probability;
+            s->flags=rhythm.step[i].flags;s->cond=rhythm.step[i].cond;
+            s->nudge=rhythm.step[i].nudge;
+        }
+        grid_acc(t,i,l,rhythm.step[i].hit==2);
+    }
+    ui_message("RHYTHM MERGED");ui.force=1;
+}
+static void live_track(int delta){''')
+edit('ui_input.c','        if(shift_held() && !mom_down() && groove_reset(pg,k)){','''        if(shift_held()&&!mom_down()&&!ui.home&&pg->graph==GR_ROLL&&
+           (k==1||k==2||(k==3&&grid_on()))){
+            shift_mark();home_long=0;
+            if(transport_busy())ui_message("STOP TO EDIT");
+            else if(k==2)undo_step(s>0);
+            else if(k==3)rhythm_turn(s);
+            else{
+                unsigned a=2*live_pattern(song.sel);
+                if(!ent_block(song.sel,a,&a,&held_end))ui_message("ONE PART");
+                else if(!ent_go(song.sel,a+(s>0))){sel_drop();ui.cursor=0;ui.force=1;ui_message(s>0?"STEPS 65+":"STEPS 1-64");}
+                else ui_message("BANK BUSY");
+            }
+            continue;
+        }
+        if(shift_held() && !mom_down() && groove_reset(pg,k)){'''.replace("unsigned a=2*live_pattern(song.sel);","unsigned held_end,a=2*live_pattern(song.sel);"))
