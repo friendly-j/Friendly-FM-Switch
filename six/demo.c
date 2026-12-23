@@ -94,6 +94,11 @@ int main(int argc,char**argv){
     assert(TSEL->step[63].vel==111 && TSEL->step[63].nudge==3 && TSEL->step[63].probability==68);
     groove_shift_dial(EN_K3,-1);assert(TSEL->step[2].hit==2 && !TSEL->step[63].hit);
     groove_shift_dial(EN_K3,1);assert(TSEL->step[63].hit==16);
+    groove_shift_dial(EN_K1,-1);assert(TSEL->step[2].hit==2&&!TSEL->step[63].hit);
+    groove_shift_dial(EN_K3,-1);assert(TSEL->step[2].hit==18&&TSEL->step[63].hit==16);
+    chain_simple_clear_parts();assert(!TSEL->step[2].hit);
+    groove_shift_dial(EN_K3,-1);assert(TSEL->step[2].hit==18);
+    puts("PASS clear drum line and part with undo");
     puts("PASS DRUM to DRUM-X rhythm merge, step 128, undo and redo");
     puts("PASS empty project, K3, K4 and Shift + K3");return 0;
  }
@@ -148,7 +153,7 @@ int main(int argc,char**argv){
  for(int i=0;i<6;i++)assert(!memcmp(sections[i],names[i],strlen(names[i])));
  track_select(0);go_home();ui.home_scope=0;frame();
  dial(EN_K3,2);assert(live_pattern(0)==2);
- frames(2400);capture(argv[1],"chorus");
+ frames(2400);capture(argv[1],"chorus");chain_simple_draw();capture(argv[1],"sections");ui.force=1;frame();
  dial(EN_K4,-64);assert(chain_summary_total(0)==64);
  dial(EN_K4,64);assert(chain_summary_total(0)==128);assert(!ent_go(0,5)&&TSEL->step[63].note[1]==45);
  dial(EN_K3,-2);seq_start();

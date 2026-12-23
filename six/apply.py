@@ -265,3 +265,69 @@ edit('ui_input.c','        if(shift_held() && !mom_down() && groove_reset(pg,k))
             continue;
         }
         if(shift_held() && !mom_down() && groove_reset(pg,k)){'''.replace("unsigned a=2*live_pattern(song.sel);","unsigned held_end,a=2*live_pattern(song.sel);"))
+# Remove the old four-part controls. Each section now owns exactly two records.
+f="chain_simple.c"
+edit(f,"static void groove_resize_part(","""static void chain_simple_knob(uint32_t slot,int32_t steps){
+    if(slot==2)live_pick(steps);
+    if(slot==3)groove_steps(steps);
+}
+""","static void groove_finish(")
+edit(f,"static void chain_simple_edit(void) {","""static void chain_simple_edit(void){chain_simple_page(GR_ROLL);ui.cursor=0;}
+static int chain_simple_navigate(uint32_t graph,int32_t dir){
+    if(graph!=GR_CHAIN_SIMPLE||dir<0)return 0;
+    chain_simple_edit();return 1;
+}
+""","static uint16_t chain_simple_color(")
+edit(f,"static void chain_simple_draw(void) {","""static void chain_simple_draw(void){
+    unsigned k=song.sel;
+    cv_begin(240,60,T_BG);groove_seq_badge();
+    cv_text_in(110,4,130,&AF_S,"SECTIONS",T_THEME,T_BG);
+    cv_text_in(0,32,240,&AF_S,"K3 PATTERN    K4 STEPS",T_TEXT,T_BG);
+    cv_blit(0,0);
+    for(int half=0;half<2;half++){
+        cv_begin(240,90,T_BG);
+        for(int j=0;j<3;j++){
+            int slot=half*3+j,a=slot*2,y=30*j;
+            char name[9]={0},letter[2]={'A'+slot,0},len[9];
+            memcpy(name,sections[slot],8);
+            int sel=live_pattern(k)==slot;
+            uint16_t bg=sel?T_TRK(k):T_SURF,ink=sel?0:T_TEXT;
+            cv_rect(2,y,236,28,bg);
+            cv_text_on(10,y+CAP_IN(M,28),&AF_M,letter,sel?0:T_TRK(k),bg);
+            cv_text_on(44,y+CAP_IN(M,28),&AF_M,name,ink,bg);
+            unsigned n=sel?chain_summary_total(k):resize_to[k][slot]?resize_to[k][slot]:
+                chain_part_len(k,a)+(ent_link(k,a)?chain_part_len(k,a+1):0);
+            fmt_int(len,n);
+            cv_text_in(180,y+CAP_IN(M,28),52,&AF_M,n?len:"-",ink,bg);
+        }
+        cv_blit(0,60+half*90);
+    }
+    ui.force=0;
+}
+static void chain_simple_clear_parts(void){
+    if(transport_busy()){ui_message("STOP FIRST");return;}
+    tl_undo_take(TSEL,"CLEAR PART");
+    track_defaults_steps(TSEL);ui.force=1;ui_message("PART CLEARED");
+}
+""","static uint32_t chain_summary_total(uint32_t k){")
+edit('ui_layer.c','HOLD F5: ALL PARTS','HOLD F5: THIS PART')
+edit('ui.c','static int chain_simple_unique(uint32_t,uint32_t);','')
+edit('ui.c',' uint32_t cur=lists.cur[k],count=chain_simple_count(k);',''' trk[k].p[P_SLEN]=(int16_t)len;trk[k].p[P_SDIV]=(int16_t)div;motion_rebase(&trk[k]);
+ if(k==song.sel)ui.cursor%=len;
+ ui.force=1;return 1;
+''','\n}')
+edit('ui_input.c','    if(pg->graph==GR_STEPS && slot<=1u){','''    if(pg->graph==GR_STEPS&&slot==0u){groove_steps(steps);return;}
+    if(pg->graph==GR_STEPS && slot==1u){''')
+edit('ui_input.c','(k==1||k==2||(k==3&&grid_on()))','(k==1||k==2||grid_on())')
+edit('ui_input.c','            else if(k==2)undo_step(s>0);','''            else if(!k){
+                if(s>0){ui_message("LEFT TO CLEAR");continue;}
+                unsigned i=0;
+                while(i<TSEL->p[P_SLEN]&&!((step_lanes(&TSEL->step[i])>>ui.lane)&1u))i++;
+                if(i<TSEL->p[P_SLEN]){
+                    tl_undo_take(TSEL,"LINE");
+                    for(;i<TSEL->p[P_SLEN];i++)grid_hit(TSEL,i,ui.lane,0);
+                    ui.force=1;ui_message("LINE CLEARED");
+                }
+            }
+            else if(k==2)undo_step(s>0);''')
+edit('params.c','{"CHAIN", FAM_SEQ, SC_TRACK, GR_CHAIN_SIMPLE','{"SECTIONS", FAM_SEQ, SC_TRACK, GR_CHAIN_SIMPLE')
