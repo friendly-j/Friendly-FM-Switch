@@ -28,8 +28,8 @@ change('ui_blocks.c','    const uint16_t bg=RGB(5,12,22);','\n}', '''    cv_rect
 sub('ui_draw.c','cv_icon_mid(bx, H_HEAD / 2, 24, batt_icon(lvl), 0xf986, T_BG);','''uint16_t back=ux.light?0x4208:T_BG;
     if(ux.light)cv_rect(bx,4,24,16,back);
     cv_icon_mid(bx,H_HEAD/2,24,batt_icon(lvl),0xffff,back);''')
-sub('felucca.c','"Sillage 3.9.1"','"Friendly Groove"')
-sub('ui_menu.c','"SKIFF", T_THEME','"FRIENDLY GROOVE", T_THEME')
+sub('felucca.c','"Sillage 3.9.1"','"Friendly Groovebox"')
+sub('ui_menu.c','&AF_L, "SKIFF", T_THEME','&AF_M, "FRIENDLY GROOVEBOX", T_THEME')
 sub('ui_menu.c','"Groovebox on Felucca"','"Based on Sillage by T-TAURI"')
 sub('ui_menu.c','&AF_M, FELUCCA_VERSION,','&AF_M, "FM-1 / SMK-37 PRO",')
 # Draw ears and earcups over a circular headphone band.

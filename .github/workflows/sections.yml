@@ -1,4 +1,4 @@
-name: Friendly Groove E3 emulator tests
+name: Friendly Groovebox E4 emulator tests
 on:
   workflow_dispatch:
   push:
@@ -60,7 +60,7 @@ jobs:
           assert f.files_ok(f.logical_image(data))
           out=Path('candidate')
           out.mkdir()
-          prefix='Friendly-Groove-E3-'+('FM1' if board=='fm1' else 'SMK37-Pro')+'-EMULATOR-ONLY'
+          prefix='Friendly-Groovebox-E4-'+('FM1' if board=='fm1' else 'SMK37-Pro')+'-EMULATOR-ONLY'
           target=out/(prefix+'.fwsc')
           app=out/(prefix+'-app.bin')
           app.write_bytes(Path('build/felucca.bin').read_bytes())
@@ -69,10 +69,12 @@ jobs:
           print(identity,'package checks passed. No release or installation.')
           PY
           cp -r LICENSE LICENSES LICENSING.md ../six/README.md ../six/*.png candidate/
+          cp ../six/backup.py ../groove/fm1-boot.png candidate/
+          sed -i 's|../groove/fm1-boot.png|fm1-boot.png|' candidate/README.md
           cp --parents assets/*/ATTRIBUTION.* candidate/
       - uses: actions/upload-artifact@v4
         with:
-          name: Friendly-Groove-E3-${{ matrix.board }}-EMULATOR-ONLY
+          name: Friendly-Groovebox-E4-${{ matrix.board }}-EMULATOR-ONLY
           path: sillage/candidate/
           if-no-files-found: error
           retention-days: 60

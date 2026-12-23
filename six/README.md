@@ -1,10 +1,23 @@
-# Friendly Groove • E3 emulator test
+# Friendly Groovebox • E4 emulator test
+
+![Friendly Groovebox](../groove/fm1-boot.png)
 
 ![Six-track LIVE overview with CHORUS selected](fm1-chorus.png)
 
 **Emulator only. Never flash these files to hardware.** Use a fresh empty emulator profile for each model. Load the matching .fwsc or use the app.bin for a raw application loader. Storage depends on emulator support for flash. Preserve your existing profile separately. The layout overlaps user samples and old pattern storage. Installing it on a populated unit could destroy data. The existing test firmware uses a different bank format.
 
-## E3 manual effects and instrument controls
+## Offline backup for emulator exports
+
+Use Python 3 with an existing 1 MiB plaintext emulator flash dump containing a saved song and E-series pattern bank. Use fm1 or smk37 for the Pro. Keep private backups secure. They include the entire flash image. No hardware access or firmware installation is performed.
+
+```sh
+python3 backup.py backup fm1 session.bin music.fgb
+python3 backup.py restore fm1 music.fgb recovered.bin
+```
+
+Restoration creates a new file, never overwrites an existing one and requires the matching model. Only use the result in a compatible emulator. This requires flash export and import support and cannot recover RAM ONLY sessions. The tool rejects unknown or damaged sectors including incomplete writes. Keep the original export.
+
+## E4 manual effects and instrument controls
 
 REC defaults to notes only. Manual sound settings follow the track across sections using the same sound. Loading a new preset or recalling a different sound can still change them. Existing FX and instrument events are bypassed by default. Note gate locks still play.
 
@@ -12,7 +25,7 @@ In FULL, open SEQ > AUTOMATION on the selected track. K1 left returns to the top
 
 To remove automation, stop playback and select the correct 64-step half. On the Automation top row turn K4 right and press OCT+ twice to confirm. CLEAR removes events and parameter locks, including gate locks, from this half only. Notes remain. Use K3 left instead to bypass without deleting.
 
-## E3 temporary memory
+## E4 temporary memory
 
 If a pattern change shows RAM ONLY, the emulator has no usable flash. All six tracks can navigate A–F and set 1–128 steps. Eight populated 64-step halves fit across the session. Empty halves only need timing data. Hidden notes still count. Paired edits require two free halves. Save As is disabled and closing or restarting can lose the session. The full capacity below requires working flash.
 
@@ -60,11 +73,11 @@ Load a different song first. Delete the unwanted slot, then use SAVE > PATTERNS 
 
 ## Test evidence
 
-Simulator tests cover live length changes across step 64, drum lane merging, clearing and doubling 17 to 34, 34 to 68 and 64 to 128 steps, including undo and redo. Both target images passed [build checks](https://github.com/friendly-j/Friendly-FM-Switch/actions/runs/51287229660).
+Simulator tests cover live length changes across step 64, drum lane merging, clearing and doubling 17 to 34, 34 to 68 and 64 to 128 steps, including undo and redo. See the Friendly Groovebox E4 workflow for current results.
 
 The host harness exercises both panels with simulated storage, address and undefined-behaviour sanitizers. It fills all 13,824 steps with 55,296 notes and 432 locks, flushes and rescans the bank, checks names and notes, and exercises playback, scenes and the native song loop. A separate run creates 108 patterns through K3/K4 and writes distinct boundary notes, changes only the last step of song 2 track 6 section F and checks all songs again. It simulates loss of the final commit header once per chunk and checks fallback. This does not simulate physical timing, flash wear or all power loss cases.
 
-Pending work includes migration and export/restore, alternate edit paths and recovery of orphaned records, the named arrangement editor, whole-track copying and melodic rhythm transfer. Save As from a saved song to an empty slot now copies every listed pattern. Save first, duplicate, then edit the copy. Earlier edits may already be saved to the source by autosave. Switching to an occupied destination is refused. A failed write can leave unreferenced records. The simulator duplicates a full song twice, edits track 6 section F step 128 separately in each copy, writes a temporary simulator snapshot and verifies boundary notes across all 216 records in a fresh process. A separate run fails the twentieth simulated program operation during duplication and checks the destination stays empty and the source last note remains readable. This snapshot is only a test fixture. It does not provide a device backup.
+Pending work includes hardware migration and device export/restore, alternate edit paths and recovery of orphaned records, the named arrangement editor, whole-track copying and melodic rhythm transfer. Save As from a saved song to an empty slot now copies every listed pattern. Save first, duplicate, then edit the copy. Earlier edits may already be saved to the source by autosave. Switching to an occupied destination is refused. A failed write can leave unreferenced records. The simulator duplicates a full song twice, edits track 6 section F step 128 separately in each copy, writes a temporary simulator snapshot and verifies boundary notes across all 216 records in a fresh process. A separate run fails the twentieth simulated program operation during duplication and checks the destination stays empty and the source last note remains readable. This snapshot is only a test fixture. It does not provide a device backup.
 
 ## Reproduce
 

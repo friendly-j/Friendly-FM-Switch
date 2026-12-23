@@ -15,7 +15,7 @@ jobs:
         with:
           github-token: ${{ github.token }}
           run-id: 51015241958
-          name: Friendly-Groove-fm1-hardware-untested
+          name: Friendly-Groovebox-fm1-hardware-untested
           path: candidate
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:

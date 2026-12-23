@@ -131,7 +131,7 @@ sub('chain_simple.c','cv_text_in(0,4,240,&AF_M,"CHAIN / LIVE RECORD"','groove_ba
 sub('ui_input.c','ui_message(groove_advanced?"ADVANCED":"LIVE");','/* Persistent header replaces the temporary mode notice. */')
 every('ui_draw.c','groove_advanced?"ADVANCED   LFO 3S":"LIVE   LFO 3S"','"MODE   LFO 3S"')
 every('ui_draw.c','groove_advanced?"ADVANCED   REPEAT 3S":"LIVE   REPEAT 3S"','"MODE   REPEAT 3S"')
-# Draw the Friendly Groove waveform and smile directly on the LCD canvas.
+# Draw the Friendly Groovebox waveform and smile directly on the LCD canvas.
 change('ui_draw.c','static const char *const SPLASH_LINES[]','static void draw_uboot(void)', '''static void draw_splash(void){
     const uint16_t bg=RGB(5,12,22), blue=RGB(122,210,255);
     static const uint8_t bars[]={10,26,44,22,60,32,16,32,60,22,44,26,10};
@@ -146,7 +146,7 @@ change('ui_draw.c','static const char *const SPLASH_LINES[]','static void draw_u
     cv_blit(0,28);
     cv_begin(240,66,bg);
     cv_text_in(0,2-AF_M_CAP_Y,240,&AF_M,"F R I E N D L Y",blue,bg);
-    cv_text_in(0,24-AF_L_CAP_Y,240,&AF_L,"G R O O V E",0xffff,bg);
+    cv_text_in(0,24-AF_L_CAP_Y,240,&AF_L,"GROOVEBOX",0xffff,bg);
     cv_blit(0,154);
     lcd_sync();
 }

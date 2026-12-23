@@ -22,6 +22,42 @@ static void groove_shift_dial(int role,int steps){
 }
 int main(int argc,char**argv){
  ui_power_on();frame();bank_boot();
+ if(argc==3&&!strcmp(argv[2],"sweep")){
+    for(unsigned i=0;i<BK_NSECT;i++){
+      unsigned off=bk_sector(i);
+      assert(!(off%4096)&&off<0x100000&&bk_at(off)==bk_ram[i]);
+      for(unsigned j=0;j<i;j++)assert(off!=bk_sector(j));
+#if BOARD_SMK37
+      assert((off>=0xb0000&&off<0xbb000)||(off>=0xcd000&&off<0xea000));
+#else
+      assert((off>=0xc8000&&off<0xdc000)||(off>=0xe7000&&off<0xe9000)||(off>=0xea000&&off<0xfc000));
+#endif
+    }
+    draw_splash();capture(argv[1],"boot");go_home();ui.home_scope=0;frame();
+    for(unsigned k=0;k<6;k++){
+      uint8_t note=48+k;
+      for(int j=0;j<16;j+=2)put_step(&trk[k],j,1,&note,ST_NOTE,0);
+      trk[k].p[P_MUTE]=0;
+      for(int j=0;j<4;j++)rack_knob[k][j]=36;
+      ae_mode[k]=1;
+      trk[k].p[P_CHOR]=40;trk[k].p[P_DLY]=32;trk[k].p[P_REV]=42;
+    }
+    seq_start();song.master_q12=4096;song.g[G_BPM]=185;
+    int32_t buf[CTL*2];unsigned total=0,changed=0,sound=0;
+    preset_pos(&total);assert(total>20);
+    for(unsigned i=0;i<2*total+12;i++){
+      unsigned old=TSEL->preset,eng=TSEL->eng_req;
+      dial(EN_PRESET,i<total+6?1:-1);
+      changed+=old!=TSEL->preset||eng!=TSEL->eng_req;
+      for(int k=0;k<6;k++)trk_note_on(&trk[k],48+k+i%12,105);
+      for(unsigned j=0;j<=i%12;j++){
+        mix_block(buf,CTL);
+        for(unsigned z=0;z<2*CTL;z++)sound|=buf[z]!=0;
+      }
+    }
+    printf("sweep %u changes, %u presets, audio %u\n",changed,total,sound);fflush(stdout);
+    assert(sound&&changed>=total&&song.playing);return 0;
+ }
  if(argc==3&&!strcmp(argv[2],"fx")){
     project_new();transport_req=0;go_home();ui.home_scope=0;track_select(0);frame();
     dial(EN_K4,112);assert(!fx_auto);

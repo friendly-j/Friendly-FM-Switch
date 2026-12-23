@@ -58,7 +58,7 @@ every('track_eq.c','?-1:s->','?-2:s->')
 every('track_eq.c','?1:0;', '?3:0;')
 sub('track_eq.c','-s->lift[j],-3,3','-s->lift[j],-6,6')
 # Keep upstream authors and licensing. The old QR points at the upstream project.
-sub('main.c','"SKIFF CRASH"','"FRIENDLY GROOVE CRASH"')
+sub('main.c','"SKIFF CRASH"','"FRIENDLY GROOVEBOX CRASH"')
 for old,new in [('Based on Sillage by T-TAURI','Firmware by friendly-j'),('Skiff: illuminus5','T-TAURI, illuminus5'),('github.com/illuminus5','github.com/friendly-j'),('/skiff','/Friendly-FM-Switch')]:
     every('ui_menu.c',old,new)
 sub('ui_menu.c','        draw_about_qr(158, y + 122);','')

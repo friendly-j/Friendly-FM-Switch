@@ -1,4 +1,4 @@
-name: Friendly Groove candidate
+name: Friendly Groovebox candidate
 on:
   workflow_dispatch:
   push:
@@ -58,7 +58,7 @@ jobs:
           assert f.files_ok(f.logical_image(data))
           out=Path('candidate')
           out.mkdir()
-          target=out/('Friendly-Groove-'+board+'-UNTESTED.fwsc')
+          target=out/('Friendly-Groovebox-'+board+'-UNTESTED.fwsc')
           target.write_bytes(data)
           (out/'SHA256SUMS').write_text(hashlib.sha256(data).hexdigest()+'  '+target.name+'\n')
           print(identity,'package checks passed. No release or installation.')
@@ -67,7 +67,7 @@ jobs:
           cp --parents assets/*/ATTRIBUTION.* candidate/
       - uses: actions/upload-artifact@v4
         with:
-          name: Friendly-Groove-${{ matrix.board }}-hardware-untested
+          name: Friendly-Groovebox-${{ matrix.board }}-hardware-untested
           path: sillage/candidate/
           if-no-files-found: error
           retention-days: 14

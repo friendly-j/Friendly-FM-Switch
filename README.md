@@ -1,3 +1,9 @@
+# Friendly Groovebox
+
+![Friendly Groovebox](groove/fm1-boot.png)
+
+[Current E4 emulator builds, controls and backup instructions](six/README.md) for FM-1 and SMK-37 Pro. **Emulator only. Do not install on hardware.** This branch also contains the independent switcher project below.
+
 # Friendly FM Switch
 
 The [0.9 FM-1 RAM diagnostic](ram/README.md) adds a read-only FAT32 file browser for engineering review. Hardware testing is pending.

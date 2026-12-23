@@ -97,7 +97,7 @@ s=s.replace('    if link.req(11, [slot])[1]:','''    info=link.req(15, [])
 assert 'Choose an available' in s
 compile(s,str(p),'exec')
 p.write_text(s)
-(out/'README.txt').write_text("""LIVE ROOM   /   Friendly Groove
+(out/'README.txt').write_text("""LIVE ROOM   /   Friendly Groovebox
 
 Six-Kits.wav plays the same beat in five-second sections through the FM-1 host mixer.
 0s Live Room, 5s Rock Arena, 10s Disco Funk, 15s Jazz Club, 20s Vintage Tape, 25s Big 80s.
