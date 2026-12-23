@@ -1,0 +1,73 @@
+# SPDX-License-Identifier: GPL-3.0-only
+"""Host prototype. Apply once after groove/apply.py in disposable checkout."""
+from pathlib import Path
+src=Path("firmware/src")
+def edit(f,a,b,end=None):
+ p=src/f
+ s=p.read_text()
+ assert s.count(a)==1,a
+ i=s.index(a)
+ p.write_text(s[:i]+b+s[s.index(end,i+len(a)) if end else i+len(a):])
+edit("core.h","#define NPAT 64u","""#if !defined(GROOVE_HOST) || FELUCCA_FLASH
+#error Section storage prototype requires an isolated simulator
+#endif
+#define NPAT 96u""")
+f="bank.c"
+for a,b in [("BK_PER 4u","BK_PER 6u"),("BK_MOT + MOTION_MAX * 4u","BK_MOT + 8u"),("BK_REC == 888u","BK_REC == 640u"),("0x31424B53u","0x36424746u"),("(r[7] & 127u) <= MOTION_MAX","(r[7] & 127u) <= 2u"),("(p[7] & 127u) > MOTION_MAX","(p[7] & 127u) > 2u"),("uint32_t id = np == P_COUNT || MOTION_ID(e)","if(n>=2)return 0;\n        uint32_t id = np == P_COUNT || MOTION_ID(e)"),("uint32_t automatic=lists.cur[k]<4u && ((chain_simple_mask>>k)&1u);","uint32_t automatic=1;"),("if (!lists.song && !chain_simple_mask)","if (0)"),("if (!lists.song && !automatic)","if (!lists.song && !blk)"),("for (last = automatic&&!lists.song?3u:NENT-1u;","for (last = NENT-1u;"),("if (blk && (cur < b1","if (blk && (!lists.song || cur < b1")]:edit(f,a,b)
+edit("motion.c","if (i == MOTION_MAX) { motion_full","if (i == MOTION_MAX || (i==motion.count && motion_count(t)>=2)) { motion_full")
+edit("ui.c","static uint8_t live_solo;","static char sections[6][8];\nstatic uint8_t live_solo;")
+edit("ui_name.c","NK_PROJ_RENAME };","NK_PROJ_RENAME, NK_SECTION };")
+edit("ui_name.c","    if (kind == NK_USER_SAVE || kind == NK_USER_RENAME) {", """    if(kind==NK_SECTION){
+        str_cpy(nm.ph,"SECTION A",sizeof nm.ph);nm.ph[8]='A'+slot;
+        memcpy(b,sections[slot],8);b[8]=0;
+    }else if (kind == NK_USER_SAVE || kind == NK_USER_RENAME) {""")
+edit("ui_name.c","    case NK_USER_SAVE:", """    case NK_SECTION:
+        if(str_len(b)>8){ui_message("8 CHAR MAX");return;}
+        memset(sections[nm.slot],0,8);memcpy(sections[nm.slot],b,str_len(b));break;
+    case NK_USER_SAVE:""")
+edit("ui_input.c","else{live_pick(-16);return 1;}","else{name_open(NK_SECTION,live_pattern(song.sel));return 1;}")
+f="project.c"
+for a,b in [('auto_eq[NTRK];','auto_eq[NTRK];char section[6][8];'),('memcpy(p->auto_eq,ae_mode,NTRK);','memcpy(p->auto_eq,ae_mode,NTRK);memcpy(p->section,sections,48);'),('memcpy(ae_mode,p->auto_eq,NTRK);','memcpy(ae_mode,p->auto_eq,NTRK);memcpy(sections,p->section,48);'),('if(ae_at+4+NTRK>PROJ_NAME_AT(f))return 0;', '''if(ae_at+64>PROJ_NAME_AT(f))return 0;
+        memcpy(b+ae_at+12,"FG06",4);memcpy(b+ae_at+16,q->section,48);'''),('memset(q->auto_eq,0,NTRK);','''memset(q->auto_eq,0,NTRK);memset(q->section,0,48);
+        if(ae_at+64<=end&&!memcmp(b+ae_at+12,"FG06",4))memcpy(q->section,b+ae_at+16,48);''')]:edit(f,a,b)
+edit('ui_home.c','    char pat[4]',"""    unsigned slot=live_pattern(song.sel);
+    char pat[9]={0};memcpy(pat,sections[slot],8);
+    if(!pat[0])pat[0]='A'+slot;
+    if(user_staged(song.sel)){pat[0]='A'+slot;pat[1]='>';pat[2]='A'+bank_next(song.sel)/2;pat[3]=0;}
+""","    const char *values")
+edit('ui_home.c','        cv_text_in(x,17+CAP_IN(M,21)',"""        if(i==2&&text_w(&AF_M,pat)>57)cv_text_fit(x+1,17+CAP_IN(S,21),&AF_S,pat,ink,bg,57);
+        else cv_text_in(x,17+CAP_IN(M,21)""")
+f='chain_simple.c'
+edit(f,'static uint32_t live_pattern(uint32_t k){',"""static uint32_t live_pattern(uint32_t k){return (lists.cur[k]/2)%6;}
+static void live_pick(int delta){
+    unsigned k=song.sel,cur=live_pattern(k);
+    int from=user_staged(k)?bank_next(k)/2:cur;
+    int dest=clamp(from+delta,0,5);
+    if(dest==cur){bank_cancel(k);return;}
+    if(!bank_used(k,dest*2)){ui_message("EMPTY");return;}
+    entry_ui(dest*2);ui.cursor=0;ui.force=1;
+}
+""","static int live_single")
+edit(f,'static void groove_steps(int32_t delta){',"""static void groove_steps(int32_t delta){
+    unsigned k=song.sel,a=2*live_pattern(k);
+    if(transport_busy()){ui_message("STOP TO RESIZE");return;}
+    int n=clamp(chain_summary_total(k)*1LL+delta,1,128);
+    if(!bank_used(k,a)||!bank_used(k,a+1)||trk_keep(k)){ui_message("BANK BUSY");return;}
+    if(ent_go(k,a))return;
+    TSEL->p[P_SLEN]=n>64?64:n;motion_rebase(TSEL);
+    if(trk_keep(k))return;
+    lists.ent[k][a][1]=n>64?REPS_CHAIN:0;
+    if(n>64){
+        if(ent_go(k,a+1))return;
+        TSEL->p[P_SLEN]=n-64;motion_rebase(TSEL);
+        if(trk_keep(k)||ent_go(k,a))return;
+    }
+    ui.cursor=0;ui.force=1;
+}
+""","static void groove_length(")
+edit(f,'static uint32_t chain_summary_total(uint32_t k){',"""static uint32_t chain_summary_total(uint32_t k){
+    unsigned a=2*live_pattern(k);
+    if(!bank_used(k,a))return trk[k].p[P_SLEN];
+    return chain_part_len(k,a)+(ent_link(k,a)?chain_part_len(k,a+1):0);
+}
+""","/* Compact part strip")

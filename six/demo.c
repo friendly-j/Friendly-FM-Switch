@@ -1,0 +1,60 @@
+// SPDX-License-Identifier: GPL-3.0-only
+#include <assert.h>
+#define audio_peak_us 0
+#include "host.inc"
+#include "chain_simple.c"
+static void dial(unsigned role,int s){
+    host_enc[panel.enc[role]]+=s*panel.dir[role];
+    frame();
+}
+static void capture(const char *board,const char *view){
+    if(!getenv("GROOVE_CAPTURE"))return;
+    char file[80];
+    snprintf(file,sizeof file,"%s-%s.rgb565",board,view);
+    FILE *f=fopen(file,"wb");assert(f);
+    assert(fwrite(host_screen,1,sizeof host_screen,f)==sizeof host_screen);
+    fclose(f);
+}
+int main(int argc,char**argv){
+ ui_power_on();frame();bank_boot();
+ const char *names[]={"INTRO","VERSE","CHORUS","MIDDLE 8","SOLO","OUTRO"};
+ for(int j=0;j<6;j++){
+    name_open(NK_SECTION,j);str_cpy(nm.s,names[j],sizeof nm.s);nm.len=nm.cur=str_len(nm.s);name_ok();
+    assert(!memcmp(sections[j],names[j],strlen(names[j])));
+ }
+ for(int k=0;k<8;k++){
+   track_select(k);
+   for(int j=0;j<12;j++){
+     TSEL->p[P_SLEN]=64;
+     for(int i=0;i<64;i++){
+       uint8_t n[4]={24+k,40+j,60+i,127};
+       put_step(TSEL,i,4,n,ST_NOTE,0);
+     }
+     assert(!motion_set_lock(TSEL,1,P_PAN,1));
+     assert(!motion_set_lock(TSEL,2,P_PAN,2));
+     assert(motion_set_lock(TSEL,3,P_PAN,3)==2);
+     assert(trk_rec(k));int id=k*12+j;
+     assert(!pat_keep_now(id,bk_rec));lists.ent[k][j][0]=id+1;lists.ent[k][j][1]=(j&1)?0:REPS_CHAIN;
+   }
+   trk_pid[k]=0;track_defaults_steps(TSEL);motion_clear(TSEL);
+ }
+ while(keep_waiting())assert(!pat_flush_one());
+ bank_boot();
+ for(int k=0;k<8;k++){
+    track_select(k);
+    for(int j=0;j<12;j++){
+       assert(!ent_go(k,j));assert(chain_summary_total(k)==128);
+       for(int i=0;i<64;i++){step_t *s=&TSEL->step[i];assert(s->n==4&&s->note[0]==24+k&&s->note[1]==40+j&&s->note[2]==60+i&&s->note[3]==127);}
+       assert(motion_count(TSEL)==2);
+    }
+    dial(EN_K3,-8);assert(live_pattern(k)==0);
+ }
+ assert(!project_save(1));memset(sections,0,48);project_load(1);
+ for(int i=0;i<6;i++)assert(!memcmp(sections[i],names[i],strlen(names[i])));
+ track_select(0);go_home();ui.home_scope=0;frame();
+ dial(EN_K3,2);assert(live_pattern(0)==2);
+ frames(2400);capture(argv[1],"chorus");
+ dial(EN_K4,-64);assert(chain_summary_total(0)==64);
+ dial(EN_K4,64);assert(chain_summary_total(0)==128);assert(!ent_go(0,5)&&TSEL->step[63].note[1]==45);
+ printf("PASS %s 6144 steps, 24576 notes, 192 locks, names and resizing\n",argv[1]);
+}

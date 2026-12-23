@@ -1,0 +1,52 @@
+name: Section memory probe
+on:
+  workflow_dispatch:
+  push:
+    branches: [codex/groove-six-sections]
+    paths: ['six/**', '.github/workflows/sections.yml']
+permissions:
+  contents: read
+jobs:
+  verify:
+    strategy:
+      fail-fast: false
+      matrix:
+        board: [fm1, smk37]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: lelacnoir-lab/Sillage
+          ref: c8c65afbbe1fd0b159a6b2cebef59c7569a4928b
+          path: sillage
+          persist-credentials: false
+      - name: Apply overlay and exercise both panels with simulated storage
+        working-directory: sillage
+        run: |
+          python3 ../groove/apply.py
+          python3 ../six/apply.py
+          CC=clang bash ../six/test.sh
+          # CI-only measurement. Exit before the packaging step.
+          sed -i '/^    pkg = fm1pkg_make.ufw/i\    raise SystemExit(0)' tools/build.py
+          sed -i 's/^#if !defined(GROOVE_HOST) || FELUCCA_FLASH/#if 0/' firmware/src/core.h
+      - name: Install Sillage's Linux compiler
+        working-directory: sillage
+        run: |
+          bash tools/get_toolchain.sh "$RUNNER_TEMP/jieli"
+          echo "JIELI_TOOLCHAIN=$RUNNER_TEMP/jieli/toolchain" >> "$GITHUB_ENV"
+      - name: Compile with upstream memory limits without distributing a package
+        working-directory: sillage
+        env:
+          TARGET: ${{ matrix.board }}
+        run: |
+          export AC79_SDK="$PWD/sdk"
+          if [[ "$TARGET" == smk37 ]]; then
+            sed "s/'--board','fm1'/'--board','smk37','--model','pro'/" recompiler-fm1.sh > build-pro.sh
+            bash build-pro.sh
+          else
+            bash recompiler-fm1.sh
+          fi
