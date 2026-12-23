@@ -651,3 +651,7 @@ edit('storage_hw.c','    if (!FL_STORE_OK(off, n))','    if (!flash_ok || !FL_ST
 edit('project.c','    st_owner_tag(want);','''    if(st_read(FL_STOCKTAG_OFF,tag,8)){flash_ok=0;return;}
     for(unsigned i=0;i<8;i++)if(tag[i]!=255){flash_ok=0;return;}
     st_owner_tag(want);''')
+# The editor's legacy third slot overlaps the FM-1 bank. Reject before stopping audio.
+for n in [1,5,2]:
+ edit('editor.c',f'na < {n}u || a[0] >= SMP_USER_SLOTS || !flash_ok',f'na < {n}u || !SMP_USER_HAS(a[0]) || !flash_ok')
+edit('slice_store.c','    if (!usr_nz[k])                                  /* emptied', '    if (!SMP_USER_HAS(k) || !usr_nz[k])              /* emptied')

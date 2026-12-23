@@ -28,6 +28,12 @@ int main(int argc,char**argv){
  if(argc==3&&!strcmp(argv[2],"sweep")){
     for(unsigned i=0;i<BK_NSECT;i++){
       unsigned off=bk_sector(i);
+      for(unsigned k=0;k<256;k++){
+        assert(!!SMP_USER_HAS(k)==(k<(BOARD_SMK37?1u:2u)));
+        if(!SMP_USER_HAS(k))continue;
+        unsigned base=SMP_USER_BASE+k*SMP_USER_SIZE;
+        assert(off+4096<=base||off>=base+SMP_USER_SIZE);
+      }
       assert(!(off%4096)&&off<0x100000&&bk_at(off)==bk_ram[i]);
       for(unsigned j=0;j<i;j++)assert(off!=bk_sector(j));
 #if BOARD_SMK37
@@ -55,7 +61,7 @@ int main(int argc,char**argv){
         assert(bk_write(0)&&!host_fail_program);
         assert(section_store_ok());bank_boot();assert(bk.sect[0]==first+1);
     }
-    puts("PASS blank, unknown tails, forged headers, legacy bank, damaged payload and 17 interrupted write points");
+    puts("PASS sample boundaries, blank, unknown tails, forged headers, legacy bank, damaged payload and 17 interrupted write points");
     memset(bk_ram,255,sizeof bk_ram);bank_boot();
     draw_splash();capture(argv[1],"boot");go_home();ui.home_scope=0;frame();
     for(unsigned k=0;k<6;k++){

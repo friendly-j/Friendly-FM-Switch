@@ -1,4 +1,4 @@
-name: Friendly Groovebox E5.1 emulator tests
+name: Friendly Groovebox E5.2 emulator tests
 on:
   workflow_dispatch:
   push:
@@ -60,7 +60,7 @@ jobs:
           assert f.files_ok(f.logical_image(data))
           out=Path('candidate')
           out.mkdir()
-          prefix='Friendly-Groovebox-E5.1-'+('FM1' if board=='fm1' else 'SMK37-Pro')+'-EMULATOR-ONLY'
+          prefix='Friendly-Groovebox-E5.2-'+('FM1' if board=='fm1' else 'SMK37-Pro')+'-EMULATOR-ONLY'
           target=out/(prefix+'.fwsc')
           app=out/(prefix+'-app.bin')
           app.write_bytes(Path('build/felucca.bin').read_bytes())
@@ -74,7 +74,7 @@ jobs:
           cp --parents assets/*/ATTRIBUTION.* candidate/
       - uses: actions/upload-artifact@v4
         with:
-          name: Friendly-Groovebox-E5.1-${{ matrix.board }}-EMULATOR-ONLY
+          name: Friendly-Groovebox-E5.2-${{ matrix.board }}-EMULATOR-ONLY
           path: sillage/candidate/
           if-no-files-found: error
           retention-days: 60
