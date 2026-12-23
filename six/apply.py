@@ -625,3 +625,4 @@ edit("bank.c","        if (bk_read(bk_sector(bk.sect[c] - 1u) + 256u, bk_buf, BK
         unsigned sector=bk.sect[c]-1u;
         if(bk_head(sector,&header)||header.chunk!=c||bk_body(sector,&header))""")
 edit("editor_backup.c","    ed_bk_valid=0;\n    if(transport_busy())","    ed_bk_valid=0;bk_bufc=0;\n    if(transport_busy())")
+exec((Path(__file__).parent/'arrange.py').read_text())

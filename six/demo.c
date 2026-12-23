@@ -21,8 +21,10 @@ static void groove_shift_dial(int role,int steps){
     fm1_in.buttons|=b;host_pressed|=b;frame();dial(role,steps);
     fm1_in.buttons&=~b;frame();assert(!ui.menu);
 }
+#include "arrange_test.h"
 int main(int argc,char**argv){
  ui_power_on();frame();bank_boot();
+ if(argc==3&&!strcmp(argv[2],"arrange")){arrangement_test(argv[1]);return 0;}
  if(argc==3&&!strcmp(argv[2],"sweep")){
     for(unsigned i=0;i<BK_NSECT;i++){
       unsigned off=bk_sector(i);
