@@ -260,15 +260,15 @@ static void stage_test(const char *board){
     assert(clean_state[2].peak && rack[2].pw && rack[2].shared.w && rack[2].cw && rack[2].fw && !rack[0].running);
     puts("PASS concurrent FX 1, 2 and 3 on selected track");
     track_select(0);TSEL->p[P_SLEN]=16;
-    seq_start();seq_tick(TSEL,CTL);dial(EN_K3,1);
+    seq_start();seq_tick(TSEL,CTL);dial(EN_K4,1);
     seq_tick(TSEL,div_samples(2));assert(TSEL->p[P_SLEN]==17);
-    for(int j=17;j<65;j++)dial(EN_K3,1);
+    for(int j=17;j<65;j++)dial(EN_K4,1);
     frame();assert(chain_summary_total(0)==65);
     for(int j=0;j<63;j++){seq_tick(TSEL,div_samples(2));frame();}
     assert(lists.cur[0]==1 && TSEL->p[P_SLEN]==1);
-    dial(EN_K3,-1);seq_tick(TSEL,div_samples(2));frame();
+    dial(EN_K4,-1);seq_tick(TSEL,div_samples(2));frame();
     assert(!lists.cur[0] && TSEL->p[P_SLEN]==64);
-    dial(EN_K3,-1);seq_tick(TSEL,div_samples(2));frame();
+    dial(EN_K4,-1);seq_tick(TSEL,div_samples(2));frame();
     seq_stop();frame();assert(chain_summary_total(0)==63);
     puts("PASS playing resize from 16 through 65 and back to 63");
     track_select(1);TSEL->p[P_SLEN]=32;ui.cursor=23;
@@ -300,6 +300,33 @@ static void stage_test(const char *board){
     }
     puts("PASS eight-track stacked FX and EQ stress render");
 }
+static void pattern_test(const char *board){
+    ui_power_on();frame();track_select(0);frame();assert(live_rows() && !live_pattern(0));
+    uint8_t n=60;put_step(TSEL,0,1,&n,ST_NOTE,0);
+    dial(EN_K3,1);assert(lists.cur[0]==1 && !TSEL->step[0].n);
+    n=70;put_step(TSEL,0,1,&n,ST_NOTE,0);
+    dial(EN_K4,1);assert(TSEL->p[P_SLEN]==17);
+    frames(1800);capture(board,"pattern");
+    dial(EN_K3,-1);assert(!lists.cur[0] && TSEL->step[0].note[0]==60 && chain_summary_total(0)==16);
+    seq_start();dial(EN_K3,1);assert(user_staged(0) && bank_next(0)==1);
+    dial(EN_K3,-1);assert(!user_staged(0));
+    dial(EN_K3,1);frame();capture(board,"queued");
+    for(int i=0;i<70 && !lists.cur[0];i++){seq_tick(TSEL,div_samples(2));frame();}
+    assert(lists.cur[0]==1 && TSEL->step[0].note[0]==70 && chain_summary_total(0)==17);
+    dial(EN_K4,-1);seq_tick(TSEL,div_samples(2));frame();assert(TSEL->p[P_SLEN]==16);
+    dial(EN_K3,-1);assert(user_staged(0));dial(EN_K3,1);assert(!user_staged(0));
+    seq_stop();frame();
+    dial(EN_K3,-1);assert(TSEL->step[0].note[0]==60);
+    for(int i=0;i<19;i++)dial(EN_K3,1);
+    assert(lists.cur[0]==15);for(int i=0;i<20;i++)dial(EN_K3,-1);
+    assert(!lists.cur[0] && TSEL->step[0].note[0]==60 && !lists.cur[1]);
+    track_select(3);frame();groove_steps(112);assert(chain_summary_total(3)==128);
+    assert(chain_simple_go(3,1));n=77;put_step(TSEL,63,1,&n,ST_NOTE,0);
+    dial(EN_K3,1);assert(lists.cur[3]==4 && chain_summary_total(3)<=64);
+    dial(EN_K3,-1);assert(lists.cur[3]==0 && chain_summary_total(3)==128);
+    assert(chain_simple_go(3,1) && TSEL->step[63].note[0]==77);
+    puts("PASS LIVE patterns A-P, notes, queued launch, cancel, K4 and chained note 128");
+}
 static void browse_test(void){
 
  ui_power_on();frame();assert(!smp_zone(0xffffu)->n && !smp_zone(0x801fu)->n && !smp_zone(31000)->n);
@@ -319,6 +346,7 @@ static void browse_test(void){
 
 int main(int argc,char **argv){
     setvbuf(stdout,NULL,_IONBF,0);
+    if(argc==3 && argv[2][0]=='p'){pattern_test(argv[1]);return 0;}
     if(argc==3 && argv[2][0]=='b'){browse_test();return 0;}
     if(argc==3){verify_rack();stage_test(argv[1]);return 0;}
     ui_power_on();draw_splash();capture(argv[1],"boot");ui.force=1;frame();
@@ -334,12 +362,29 @@ int main(int argc,char **argv){
     }
     menu_put(MI_COLOR,0);
     mode_test(argv[1]);
+    assert(live_rows() && !perf_solo && !live_solo);
+    for(int k=0;k<8;k++)assert(!trk[k].p[P_MUTE]);
+    track_select(0);frame();
+    int vol=TSEL->p[P_LEVEL],pan=TSEL->p[P_PAN],sw=TSEL->p[P_SSWING];
+    dial(EN_K1,1);assert(TSEL->p[P_SSWING]>sw);TSEL->p[P_SSWING]=sw;
+    dial(EN_K2,-1);dial(EN_K2,-1);assert(TSEL->p[P_MUTE]);
+    track_select(4);frame();dial(EN_K2,1);frame();
+    int32_t mixbuf[CTL*2];mix_block(mixbuf,CTL);
+    assert(perf_solo==16 && pf.mute==239 && trk[0].p[P_MUTE]);
+    track_select(1);frame();dial(EN_K2,1);frame();mix_block(mixbuf,CTL);
+    assert(perf_solo==2 && pf.mute==253);
+    dial(EN_K2,-1);frame();mix_block(mixbuf,CTL);assert(!perf_solo && !pf.mute && trk[0].p[P_MUTE]);
+    track_select(0);frame();dial(EN_K2,1);assert(!TSEL->p[P_MUTE] && vol==TSEL->p[P_LEVEL] && pan==TSEL->p[P_PAN]);
+    puts("PASS LIVE swing, mute, exclusive solo and restore");
+
     track_select(4);
     for(unsigned i=0;i<NTRK;i++)for(unsigned j=i%4;j<16;j+=i+2)trk[i].step[j].hit=1;
     ui.force=1;frames(1200);capture(argv[1],"contrast");
     {int a=trk[0].p[P_MUTE],b=trk[4].p[P_LEVEL];
-    trk[0].p[P_MUTE]=1;trk[4].p[P_LEVEL]=0;frame();capture(argv[1],"muted");
-    trk[0].p[P_MUTE]=a;trk[4].p[P_LEVEL]=b;frame();}
+    trk[0].p[P_MUTE]=1;dial(EN_K2,-1);frame();capture(argv[1],"muted");
+    trk[0].p[P_MUTE]=a;dial(EN_K2,1);trk[4].p[P_LEVEL]=b;frame();
+    dial(EN_K2,1);frame();mix_block(mixbuf,CTL);frame();capture(argv[1],"solo");
+    dial(EN_K2,-1);frame();mix_block(mixbuf,CTL);frame();}
     const char *themes[]={"blue","mint","lilac","nuit","clair","skiff"};
     for(int i=1;i<6;i++){
         menu_put(MI_COLOR,i);ui.force=1;frames(1200);capture(argv[1],themes[i]);

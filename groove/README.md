@@ -12,9 +12,24 @@ LIVE keeps the overview, preset browser, drum editor, basic engine controls, mai
 
 FULL restores the full page list and System and MIDI tabs. Switching back hides deeper pages and returns to HOME if the current page is hidden. Switching does not reset sound settings, mute, tempo, playback, routing or patterns.
 
-LIVE has a bright blue label and yellow star. FULL has a bright red label. LIVE gives all eight tracks the full height below the header. The knobs still work and show temporary values. FULL keeps the extra rows. A muted track or one at zero level keeps its name in bright red.
+LIVE has a bright blue label and yellow star. FULL has a bright red label. LIVE shows eight track rows and a compact control strip. FULL keeps the detailed controls. A muted track or one at zero level keeps its name in bright red.
 
-![Muted and zero-level tracks](fm1-muted.png)
+| LIVE Home | Turn left | Turn right |
+| --- | --- | --- |
+| K1 SWING | Reduce swing | Increase swing |
+| K2 TRACK | SOLO → ON → MUTE | MUTE → ON → SOLO |
+| K3 PATTERN | Previous slot | Next slot |
+| K4 STEPS | Shorten | Lengthen |
+
+New tracks start ON at A. K2 leaves volume alone. Only one track can have a latched solo. Turn K2 left once on that track to return to ON. Muted tracks stay muted when you solo a different track.
+
+![Mute](fm1-muted.png) ![Solo](fm1-solo.png)
+
+Each track has its own A–P bank. A blank slot starts silent. Record notes there to create a pattern. When stopped, K3 switches immediately. During playback A>B means B is queued for the launch point. Turn back to A before then to cancel. K4 edits the playing pattern after any pending launch completes. Stop if a length change or a new slot on a linked track needs to finish first.
+
+![Pattern B](fm1-pattern.png) ![Queued change](fm1-queued.png)
+
+A standalone slot holds 64 steps. For 65–128 steps, start at A with B–D free. The chain editor reserves A–D together, so K3 moves from A to E on these tracks. It leaves both halves and disabled parts intact. Keep other patterns in E–P if you plan to extend A later. Save your project while stopped to retain edits.
 
 The square means stopped and the triangle means playing. The selected track starts at 1.1 (bar 1, beat 1), counting four steps per beat and 16 per bar. P066 means factory preset 66 in the browser order.
 
@@ -142,7 +157,7 @@ The overlay edits the disposable checkout once. The two test programs exercise r
 | --- | --- | --- |
 | ![HOME](fm1-home.png) | ![Snare](fm1-editor.png) | ![Snare](smk37-drumx.png) |
 
-- HOME K1 controls swing, K2 volume, K3 track length and K4 pan. Turn K3 during playback or while stopped for 1–128 steps. Changes take effect at step boundaries. Stop playback before saving. At 65 a second pattern is needed. Keep free pattern slots. Use SELECT on NOTES while stopped to move between parts. The overview shows the current 16 steps. Song arrangements, polymeter and longer chains have their own controls.
+- FULL Home and the scope view keep K1 swing, K2 volume, K3 track length and K4 pan. Use K4 for length on the LIVE track overview. Changes take effect at step boundaries. Stop playback before saving. At 65 a second pattern is needed. Keep free pattern slots. Use SELECT on NOTES while stopped to move between parts. The overview shows the current 16 steps. Song arrangements, polymeter and longer chains have their own controls.
 - On a drum track tap EDIT, turn SELECT to pick one of eight sounds, then adjust Level, Punch, Pitch and Decay with K1–K4. Punch changes the initial transient over 32 audio blocks and can affect peak level. Zero keeps the original response. SEQ switches between kit and grid. EDIT again from the kit continues through advanced pages. Armed step deletion and held-step shortcuts still take priority.
 - Punch is saved by track and lane in the reserved space after PM01 in SKF5 projects. Previous zero-filled records give neutral punch. Older firmware may discard punch on resave. Back up existing projects.
 - HOME SELECT adjusts tempo one BPM per detent. New settings default to unlocked. Older saved locks clear once on upgrade. You can lock tempo again in settings. GLO + SELECT retains acceleration.
