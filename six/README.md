@@ -1,10 +1,23 @@
-# Friendly Groovebox • E4 emulator test
+# Friendly Groovebox • E4.1 emulator test
 
 ![Friendly Groovebox](../groove/fm1-boot.png)
 
 ![Six-track LIVE overview with CHORUS selected](fm1-chorus.png)
 
 **Emulator only. Never flash these files to hardware.** Use a fresh empty emulator profile for each model. Load the matching .fwsc or use the app.bin for a raw application loader. Storage depends on emulator support for flash. Preserve your existing profile separately. The layout overlaps user samples and old pattern storage. Installing it on a populated unit could destroy data. The existing test firmware uses a different bank format.
+
+## E4.1 saved-song export over MIDI
+
+Use only with a compatible flash-backed emulator that exposes SysEx MIDI ports. Stop playback, save projects and wait for writes to finish. Leave the controls alone during export. The companion reads saved slots and all 36 pattern blocks. It checks the model, payload checksums and directory consistency before creating a new data-only file. This file excludes system firmware, user samples, custom presets, unsaved edits and settings. Keep a full snapshot separately. Never load this file as firmware.
+
+With Python 3, install mido and python-rtmidi in a virtual environment. Keep songs.py and backup.py together.
+
+```sh
+python3 -c "import mido; print(mido.get_input_names(), mido.get_output_names())"
+python3 songs.py fm1 "MIDI input name" "MIDI output name" songs-data.bin
+```
+
+Use smk37 for the Pro. RAM ONLY mode cannot export. Legacy backup PUT is disabled because it could restore an incomplete bank. The automated recovery test reconstructs a bank from firmware replies and boots a new host simulator process. Real USB transport and hardware recovery remain unverified.
 
 ## Offline backup for emulator exports
 

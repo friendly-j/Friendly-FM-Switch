@@ -595,3 +595,33 @@ edit('ui_draw.c','a[7] = (char)(\'1\' + k % NTRK);\n        break;\n    case CF_
 edit('project.c','    if (p != input) memcpy(p, input, sizeof *p);','    fx_arm(0);\n    if (p != input) memcpy(p, input, sizeof *p);')
 edit('project.c','static void project_new(void)\n{','static void project_new(void)\n{\n    fx_arm(0);')
 edit('motion.c','            if ((e->place >> 6) != k || MOTION_ID(e) != id || e->lock || s > (int32_t)step', '            if (!fx_enabled(k) || (e->place >> 6) != k || MOTION_ID(e) != id || e->lock || s > (int32_t)step')
+# E4.1. Keep sample IDs 32..34, give the extra twenty chunks IDs 35..54.
+# Legacy PUT assumes sixteen chunks and can leave projects pointing at stale IDs.
+f="editor_backup.c"
+edit(f,'static const uint8_t ED_BK_IDS[29]', '''static const uint8_t ED_BK_IDS[] = {
+  0,1,2,3,4,6,7,9,32,33,34,
+  16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,
+  35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54
+};
+#define ED_BK_BANK(i) (((i)>=16u&&(i)<32u)||((i)>=35u&&(i)<=54u))
+#define ED_CHUNK(i) ((i)-((i)<32u?16u:19u))
+_Static_assert(BK_CHUNKS==36 && BK_LEN==3840,"USB backup layout");
+''','#define ED_BK_N')
+edit(f,'return bank_chunk(id - 16u, len);','return bank_chunk(ED_CHUNK(id), len);')
+edit(f,'        const smp_user_hdr_t *h =','        if(!SMP_USER_HAS(k))return 0;\n        const smp_user_hdr_t *h =')
+edit(f,'    if (ed_flash_stop()) return 3;\n    (void)keep_all();','''    ed_bk_valid=0;
+    if(transport_busy())return 3;
+    if(!BK_ON || keep_waiting())return 4;''')
+edit(f,'static int ed_bk_panel_valid(', '', 'static int ed_backup_handle(')
+edit(f,'        ed_b(1); ed_b(rc); ed_b(rc ? 0u : ED_BK_N);','        ed_b(BOARD_SMK37?3:2); ed_b(rc); ed_b(rc ? 0u : ED_BK_N);')
+edit(f,'            ed_b(ED_BK_IDS[i]);','''            unsigned id=ED_BK_IDS[i];
+            if(ED_BK_BANK(id)&&bk.sect[ED_CHUNK(id)]&&bk_bufc!=ED_CHUNK(id)+1u){
+                ed_bk_valid=0;ed_n=6;ed_b(4);ed_b(0);return 1;
+            }
+            ed_b(ED_BK_IDS[i]);''')
+edit(f,'        uint32_t rc = ed_bk_write(a, n);','        uint32_t rc = 1; /* export only */')
+# Validate the committed header and payload before exposing a block.
+edit("bank.c","        if (bk_read(bk_sector(bk.sect[c] - 1u) + 256u, bk_buf, BK_LEN))","""        bk_hdr_t header;
+        unsigned sector=bk.sect[c]-1u;
+        if(bk_head(sector,&header)||header.chunk!=c||bk_body(sector,&header))""")
+edit("editor_backup.c","    ed_bk_valid=0;\n    if(transport_busy())","    ed_bk_valid=0;bk_bufc=0;\n    if(transport_busy())")

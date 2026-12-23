@@ -34,3 +34,39 @@ archive.write_bytes(archive.read_bytes()[:-1])
 reject(board,path+".short")
 assert dest.read_bytes()==image
 print("PASS full flash round trip, wrong model, no overwrite, truncation")
+from songs import read_songs, HEADER
+def decode(raw):
+    messages=raw.split(b"\xf7")
+    assert messages.pop()==b""
+    first=messages[0]
+    def ask(cmd,args):
+        packet=messages.pop(0) if messages else first
+        assert packet[:5]==b"\xf0"+HEADER+bytes([cmd])
+        return packet[5:]
+    return read_songs(ask,board)
+wire=Path(path+".wire").read_bytes()
+data=decode(wire)
+base=0x97000 if board=="fm1" else 0x9d000
+assert data[base:base+6*4096]==image[base:base+6*4096]
+for c in range(36):
+    copies=[image[s*4096:(s+1)*4096] for s in sectors(board)]
+    newest_copy=max((b for b in copies if struct.unpack_from("<II",b)==(0x37424746,c)),
+                    key=lambda b:struct.unpack_from("<I",b,8)[0])
+    off=sectors(board)[c]*4096
+    assert data[off+256:off+4096]==newest_copy[256:]
+damaged=bytearray(wire)
+damaged[-10]^=1
+try:
+    decode(damaged)
+except ValueError:
+    pass
+else:
+    raise AssertionError("bad MIDI payload accepted")
+# Rebuild the host RAM state from the exported image only.
+base=0x97000 if board=="fm1" else 0x9d000
+slots=bytearray(4*pitch)
+for i in range(3):
+    off=base+i*8192+256
+    slots[i*pitch:i*pitch+3584]=data[off:off+3584]
+Path(path+".midi").write_bytes(slots+b"".join(data[s*4096:s*4096+4096] for s in sectors(board)))
+print("PASS USB song reconstruction and damaged transfer rejection")

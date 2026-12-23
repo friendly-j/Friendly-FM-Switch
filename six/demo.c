@@ -3,6 +3,7 @@
 #define audio_peak_us 0
 #include "host.inc"
 #include "chain_simple.c"
+#include "usb_test.h"
 static void dial(unsigned role,int s){
     host_enc[panel.enc[role]]+=s*panel.dir[role];
     frame();
@@ -185,7 +186,7 @@ int main(int argc,char**argv){
       assert(!ent_go(5,11)&&trk[5].step[63].note[0]==47);
       puts("PASS interrupted copy leaves destination empty and source readable");return 0;
     }
-    if(!slot && argv[2][1]=='c'&&argc==4){
+    if(!slot && argv[2][1]=='c'&&argc==5){
       for(int dst=1;dst<=2;dst++){
         assert(!project_save_as(dst,dst==1?"COPY B":"COPY C"));
         assert(proj_cur==dst);
@@ -195,6 +196,7 @@ int main(int argc,char**argv){
         assert(!project_save(dst));
       }
       assert(project_save(0)&&proj_cur==2);
+      wire_capture(argv[4]);
       FILE *out=fopen(argv[3],"wb");assert(out);
       assert(fwrite(proj_slot,sizeof proj_slot,1,out)==1);
       assert(fwrite(bk_ram,sizeof bk_ram,1,out)==1);
