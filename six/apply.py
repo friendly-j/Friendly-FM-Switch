@@ -8,7 +8,7 @@ def edit(f,a,b,end=None):
  assert s.count(a)==1,a
  i=s.index(a)
  p.write_text(s[:i]+b+s[s.index(end,i+len(a)) if end else i+len(a):])
-edit("core.h","#define NPAT 64u","""#if !defined(GROOVE_HOST) || FELUCCA_FLASH
+edit("core.h","#define NPAT 64u","""#if (!defined(GROOVE_HOST) || FELUCCA_FLASH) && !defined(FG_EMULATOR_TEST)
 #error Section storage prototype requires an isolated simulator
 #endif
 #define NPAT 96u""")
@@ -475,3 +475,32 @@ edit('bank.c','static uint8_t bk_ram[BK_NSECT][0x1000];','''static uint8_t bk_ra
 static int host_fail_program;''')
 edit('bank.c','    uint8_t *p = bk_at(off);','''    if(host_fail_program && !--host_fail_program)return -1;
     uint8_t *p = bk_at(off);''')
+# Keep the old four-part bar navigator from overwriting adjacent sections.
+f='ui_input.c'
+edit(f,'static void bar_edit_apply(track_t *t){','static void bar_edit_apply(track_t *t){bar_edit_current(t);}\n','static void edit_param(')
+edit(f,'                if((chain_simple_mask>>song.sel)&1u){\n                    uint32_t at=ui.cursor/span,part,bar;', '                ', 'ui.cursor=(uint8_t)(span*clamp')
+edit(f,'        uint32_t ck=song.sel%NTRK;\n        int parts=lists.cur[ck]', '        uint32_t cg=cur_page()->graph;\n', '        if(chain_simple_navigate(cg,d))')
+edit(f,'        if(parts&&cur_page()->graph==GR_ROLL)page_step(d);','')
+edit('bank.c','need+=p->ent[k][j][0]!=0;', 'need+=p->ent[k][j][0]!=0 && p->ent[k][j][0]!=PAT_REST;')
+edit('bank.c','        if(!*v)continue;','        if(!*v||*v==PAT_REST)continue;')
+edit('project.c','static int project_erase(uint32_t slot)\n{\n    slot &= 3u;','static int project_erase(uint32_t slot)\n{\n    if(slot>=3)return 1;')
+# Never invoke the upstream erase-on-owner-change path. Reject foreign sector headers.
+edit('project.c','static void persist_boot(void)                    /* before settings_init / panel_init */','''#if FELUCCA_FLASH
+static int section_store_ok(void);
+#endif
+static void persist_boot(void)                    /* before settings_init / panel_init */''')
+edit('project.c','    st_owner_check();                              /* never parse another firmware\'s store (storage.c) */','''    uint8_t tag[16],want[16];
+    st_owner_tag(want);
+    if(st_read(ST_OWNER_OFF,tag,16)){flash_ok=0;return;}
+    if(memcmp(tag,want,16))for(unsigned i=0;i<16;i++)if(tag[i]!=255){flash_ok=0;return;}''')
+edit('project.c','    fl_plain_window_init();','    if(!section_store_ok()){flash_ok=0;return;}\n    fl_plain_window_init();')
+edit('bank.c','static int bk_head(uint32_t i, bk_hdr_t *h)','''#if FELUCCA_FLASH
+static int section_store_ok(void){
+    for(unsigned i=0;i<BK_NSECT;i++){
+        uint32_t magic;
+        if(bk_read(bk_sector(i),&magic,4)||(magic!=0xffffffffu&&magic!=BK_MAGIC))return 0;
+    }
+    return 1;
+}
+#endif
+static int bk_head(uint32_t i, bk_hdr_t *h)''')

@@ -1,4 +1,4 @@
-name: Section memory probe
+name: Friendly Groove E1 emulator tests
 on:
   workflow_dispatch:
   push:
@@ -30,15 +30,13 @@ jobs:
           python3 ../groove/apply.py
           python3 ../six/apply.py
           CC=clang bash ../six/test.sh
-          # CI-only measurement. Exit before the packaging step.
-          sed -i '/^    pkg = fm1pkg_make.ufw/i\    raise SystemExit(0)' tools/build.py
-          sed -i 's/^#if !defined(GROOVE_HOST) || FELUCCA_FLASH/#if 0/' firmware/src/core.h
+          sed -i '1i#define FG_EMULATOR_TEST 1' firmware/src/core.h
       - name: Install Sillage's Linux compiler
         working-directory: sillage
         run: |
           bash tools/get_toolchain.sh "$RUNNER_TEMP/jieli"
           echo "JIELI_TOOLCHAIN=$RUNNER_TEMP/jieli/toolchain" >> "$GITHUB_ENV"
-      - name: Compile with upstream memory limits without distributing a package
+      - name: Compile with upstream memory limits and check the package
         working-directory: sillage
         env:
           TARGET: ${{ matrix.board }}
@@ -50,3 +48,31 @@ jobs:
           else
             bash recompiler-fm1.sh
           fi
+          python3 - <<'PY'
+          import os,sys,hashlib
+          from pathlib import Path
+          sys.path.insert(0,'tools')
+          import fm1_install as f
+          board=os.environ['TARGET']
+          name,identity={'fm1':('felucca','FM-1_946391'),'smk37':('skiff-smk37','SMK-37 Pro_700')}[board]
+          data=Path('build',name+'.fwsc').read_bytes()
+          assert f.product_of(data)==identity
+          assert f.files_ok(f.logical_image(data))
+          out=Path('candidate')
+          out.mkdir()
+          prefix='Friendly-Groove-E1-'+('FM1' if board=='fm1' else 'SMK37-Pro')+'-EMULATOR-ONLY'
+          target=out/(prefix+'.fwsc')
+          app=out/(prefix+'-app.bin')
+          app.write_bytes(Path('build/felucca.bin').read_bytes())
+          target.write_bytes(data)
+          (out/'SHA256SUMS').write_text(hashlib.sha256(data).hexdigest()+'  '+target.name+'\n'+hashlib.sha256(app.read_bytes()).hexdigest()+'  '+app.name+'\n')
+          print(identity,'package checks passed. No release or installation.')
+          PY
+          cp -r LICENSE LICENSES LICENSING.md ../six/README.md ../six/*.png candidate/
+          cp --parents assets/*/ATTRIBUTION.* candidate/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Friendly-Groove-E1-${{ matrix.board }}-EMULATOR-ONLY
+          path: sillage/candidate/
+          if-no-files-found: error
+          retention-days: 60

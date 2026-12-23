@@ -36,6 +36,17 @@ int main(int argc,char**argv){
           assert(trk[k].step[j%2?63:0].note[0]==want);
         }
       }
+      assert(!pool_unused() && project_erase(3));
+      assert(!project_erase(1)&&pool_unused()==72);
+      pool_clear_unused();bank_boot();
+      assert(!pool_unused()&&pool_alloc()<NPAT);
+      assert(!project_save_as(1,"RECYCLED"));
+      bank_boot();assert(pool_alloc()==NPAT);
+      for(int i=0;i<3;i++){
+        project_load(i);transport_req=0;frame();
+        assert(!ent_go(5,11)&&trk[5].step[63].note[0]==(i?102:47));
+      }
+      puts("PASS reclaimed and reused 72 deleted records with other songs intact");
       puts("PASS fresh process restores all three songs");return 0;
  }
  if(argc>=3&&argv[2][0]=='u'){

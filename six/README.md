@@ -1,8 +1,8 @@
-# Friendly Groove • three-song prototype
+# Friendly Groove • E1 emulator test
 
 ![Six-track LIVE overview with CHORUS selected](fm1-chorus.png)
 
-**Development experiment only.** The size workflow stops before packaging. The layout overlaps user samples and old pattern storage. Installing it on a populated unit could destroy data. The existing test firmware uses a different bank format.
+**Emulator only. Never flash these files to hardware.** Use a fresh empty emulator profile for each model. Load the matching .fwsc or use the app.bin for a raw application loader. Storage depends on emulator support for flash. Preserve your existing profile separately. The layout overlaps user samples and old pattern storage. Installing it on a populated unit could destroy data. The existing test firmware uses a different bank format.
 
 ## Capacity
 
@@ -42,13 +42,17 @@ Copy rhythm works within the active portion of one 64-step half. Lengthen a shor
 
 Doubling can replace hidden steps. It refuses excess or hidden locks. The SEQ layer’s F5 hold command clears both halves of the selected track’s current section. Undo these section edits on the same track and section. Physical key gestures still need device testing.
 
+## Reusing space
+
+Load a different song first. Delete the unwanted slot, then use SAVE > PATTERNS > CLEAR UNUSED while stopped. This removes ALL unreferenced patterns including loose ones. The simulator verifies reuse of 72 records from a deleted full song while retaining the other two songs.
+
 ## Test evidence
 
 Simulator tests cover live length changes across step 64, drum lane merging, clearing and doubling 17 to 34, 34 to 68 and 64 to 128 steps, including undo and redo. Both target images passed [build checks](https://github.com/friendly-j/Friendly-FM-Switch/actions/runs/51287229660).
 
 The host harness exercises both panels with simulated storage, address and undefined-behaviour sanitizers. It fills all 13,824 steps with 55,296 notes and 432 locks, flushes and rescans the bank, checks names and notes, and exercises playback, scenes and the native song loop. A separate run creates 108 patterns through K3/K4 and writes distinct boundary notes, changes only the last step of song 2 track 6 section F and checks all songs again. It simulates loss of the final commit header once per chunk and checks fallback. This does not simulate physical timing, flash wear or all power loss cases.
 
-Pending work includes migration and export/restore, full-bank reclamation after deleting songs, alternate edit paths and recovery of orphaned records, the named arrangement editor, whole-track copying and melodic rhythm transfer. Save As from a saved song to an empty slot now copies every listed pattern. Save first, duplicate, then edit the copy. Earlier edits may already be saved to the source by autosave. Switching to an occupied destination is refused. A failed write can leave unreferenced records. The simulator duplicates a full song twice, edits track 6 section F step 128 separately in each copy, writes a temporary simulator snapshot and verifies boundary notes across all 216 records in a fresh process. A separate run fails the twentieth simulated program operation during duplication and checks the destination stays empty and the source last note remains readable. This snapshot is only a test fixture. It does not provide a device backup.
+Pending work includes migration and export/restore, alternate edit paths and recovery of orphaned records, the named arrangement editor, whole-track copying and melodic rhythm transfer. Save As from a saved song to an empty slot now copies every listed pattern. Save first, duplicate, then edit the copy. Earlier edits may already be saved to the source by autosave. Switching to an occupied destination is refused. A failed write can leave unreferenced records. The simulator duplicates a full song twice, edits track 6 section F step 128 separately in each copy, writes a temporary simulator snapshot and verifies boundary notes across all 216 records in a fresh process. A separate run fails the twentieth simulated program operation during duplication and checks the destination stays empty and the source last note remains readable. This snapshot is only a test fixture. It does not provide a device backup.
 
 ## Reproduce
 
