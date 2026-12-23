@@ -1,10 +1,16 @@
-# Friendly Groovebox • E5 emulator test
+# Friendly Groovebox • E5.1 emulator test
 
 ![Friendly Groovebox](../groove/fm1-boot.png)
 
 ![Six-track LIVE overview with CHORUS selected](fm1-chorus.png)
 
 **Emulator only. Never flash these files to hardware.** Use a fresh empty emulator profile for each model. Load the matching .fwsc or use the app.bin for a raw application loader. Storage depends on emulator support for flash. Preserve your existing profile separately. The layout overlaps user samples and old pattern storage. Installing it on a populated unit could destroy data. The existing test firmware uses a different bank format.
+
+## E5.1 storage checks
+
+The flash build scans all 40 bank sectors before enabling persistence. An unknown nonempty sector, unreadable bank, invalid committed checksum or occupied SMK stock marker switches off persistent storage. Preserve the original profile if RAM ONLY appears. There is no automatic conversion or repair. New writes put an eight-byte pending marker in the unused header page before writing the payload. The committed header still goes last. Intact E5 bank records remain readable. An interrupted older write without a marker can block persistence.
+
+Host simulations exercise the bank scanner and interrupted page writes. Physical flash behaviour, updater writes and the actual hardware layout remain unverified.
 
 ## E5 LIVE arrangement
 

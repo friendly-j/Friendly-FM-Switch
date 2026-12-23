@@ -97,7 +97,12 @@ static void arr_action(void){
 static void arr_draw(void){
     unsigned n=arr_count(),total=0;
     char b[16];
-    for(unsigned i=0;i<n;i++)total+=arr_len(arr_slot(i))*arr_reps(i);
+    unsigned lengths[6]={0};
+    for(unsigned i=0;i<n;i++){
+        unsigned e=arr_slot(i);
+        if(!lengths[e/2])lengths[e/2]=arr_len(e);
+        total+=lengths[e/2]*arr_reps(i);
+    }
     cv_begin(240,60,T_BG);groove_seq_badge();
     fmt_int(b,(total*5u/4u)/song.g[G_BPM]);str_cpy(b+str_len(b),"s",3);
     cv_text(112,HEAD_SY,&AF_S,"ARRANGE",T_THEME);

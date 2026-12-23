@@ -494,16 +494,32 @@ edit('project.c','    st_owner_check();                              /* never pa
     if(st_read(ST_OWNER_OFF,tag,16)){flash_ok=0;return;}
     if(memcmp(tag,want,16))for(unsigned i=0;i<16;i++)if(tag[i]!=255){flash_ok=0;return;}''')
 edit('project.c','    fl_plain_window_init();','    if(!section_store_ok()){flash_ok=0;return;}\n    fl_plain_window_init();')
-edit('bank.c','static int bk_head(uint32_t i, bk_hdr_t *h)','''#if FELUCCA_FLASH
+edit('bank.c','static int bk_newer(uint32_t a, uint32_t b)', '''// Spare bytes of the commit page identify our own unfinished writes.
+static const uint32_t fg_pending[2]={0x35504746u,0xCAAFB8B9u};
 static int section_store_ok(void){
+    bk_bufc=0;
     for(unsigned i=0;i<BK_NSECT;i++){
-        uint32_t magic;
-        if(bk_read(bk_sector(i),&magic,4)||(magic!=0xffffffffu&&magic!=BK_MAGIC))return 0;
+        unsigned base=bk_sector(i);
+        if(bk_read(base,bk_buf,256))return 0;
+        bk_hdr_t h;
+        memcpy(&h,bk_buf,sizeof h);
+        if(h.magic==BK_MAGIC){
+            if(bk_head(i,&h)||bk_body(i,&h))return 0;
+            continue;
+        }
+        if(!memcmp(bk_buf+32,fg_pending,sizeof fg_pending))continue;
+        for(unsigned j=0;j<256;j++)if(bk_buf[j]!=255)return 0;
+        if(bk_read(base+256,bk_buf,BK_LEN))return 0;
+        for(unsigned j=0;j<BK_LEN;j++)if(bk_buf[j]!=255)return 0;
     }
     return 1;
 }
-#endif
-static int bk_head(uint32_t i, bk_hdr_t *h)''')
+static int bk_newer(uint32_t a, uint32_t b)''')
+edit('bank.c','    for (off = 0; off < BK_LEN; off += 256u)','''    if(bk_prog(base+32,fg_pending,sizeof fg_pending))return -1;
+    for (off = 0; off < BK_LEN; off += 256u)''')
+edit('bank.c','    return bk_read(bk_sector(bk.sect[c] - 1u) + 256u, bk_buf, BK_LEN) ? 2 : 0;', '''    unsigned i=bk.sect[c]-1u;
+    bk_hdr_t h;
+    return bk_head(i,&h)||h.chunk!=c||bk_body(i,&h)?2:0;''')
 edit('bank.c','#define BK_ON 1\nstatic uint8_t bk_ram','static int host_storage=1;\n#define BK_ON host_storage\nstatic uint8_t bk_ram')
 # In emulators without NOR, reuse boot headers and the otherwise idle write queue.
 f='bank.c'
@@ -626,3 +642,12 @@ edit("bank.c","        if (bk_read(bk_sector(bk.sect[c] - 1u) + 256u, bk_buf, BK
         if(bk_head(sector,&header)||header.chunk!=c||bk_body(sector,&header))""")
 edit("editor_backup.c","    ed_bk_valid=0;\n    if(transport_busy())","    ed_bk_valid=0;bk_bufc=0;\n    if(transport_busy())")
 exec((Path(__file__).parent/'arrange.py').read_text())
+# No implicit conversion of the factory storage layout, including on read failure.
+edit('storage_hw.c','    int rc;\n#if BOARD_SMK37\n    if (!FL_STORE_OK(off, 0x1000u)', '''    int rc;
+    if(!flash_ok || !FL_STORE_OK(off,0x1000u))return -8;
+''','    f = irq_save();')
+edit('storage.c','static void st_stock_release(void)              /* erase', 'static void st_stock_release(void) {}\n','static int st_in_usrflash(uint32_t off) {')
+edit('storage_hw.c','    if (!FL_STORE_OK(off, n))','    if (!flash_ok || !FL_STORE_OK(off, n))')
+edit('project.c','    st_owner_tag(want);','''    if(st_read(FL_STOCKTAG_OFF,tag,8)){flash_ok=0;return;}
+    for(unsigned i=0;i<8;i++)if(tag[i]!=255){flash_ok=0;return;}
+    st_owner_tag(want);''')

@@ -36,6 +36,27 @@ int main(int argc,char**argv){
       assert((off>=0xc8000&&off<0xdc000)||(off>=0xe7000&&off<0xe9000)||(off>=0xea000&&off<0xfc000));
 #endif
     }
+    memset(bk_ram,255,sizeof bk_ram);
+    assert(section_store_ok());
+    for(unsigned i=0;i<BK_NSECT;i++){
+        bk_ram[i][4095]=42;assert(!section_store_ok());assert(bk_ram[i][4095]==42);
+        bk_ram[i][4095]=255;
+        memcpy(bk_ram[i],"FGB7",4);assert(!section_store_ok());
+        memset(bk_ram[i],255,4);
+    }
+    bank_boot();assert(!bk_load(0));assert(!bk_write(0));
+    unsigned first=bk.sect[0]-1;
+    memset(bk_ram[first]+32,255,8);assert(section_store_ok());
+    bk_ram[first][4095]^=1;
+    assert(!section_store_ok()&&bk_load(0)==2);
+    bk_ram[first][4095]^=1;
+    for(int cut=1;cut<=17;cut++){
+        assert(!bk_load(0));host_fail_program=cut;
+        assert(bk_write(0)&&!host_fail_program);
+        assert(section_store_ok());bank_boot();assert(bk.sect[0]==first+1);
+    }
+    puts("PASS blank, unknown tails, forged headers, legacy bank, damaged payload and 17 interrupted write points");
+    memset(bk_ram,255,sizeof bk_ram);bank_boot();
     draw_splash();capture(argv[1],"boot");go_home();ui.home_scope=0;frame();
     for(unsigned k=0;k<6;k++){
       uint8_t note=48+k;
@@ -48,9 +69,9 @@ int main(int argc,char**argv){
     seq_start();song.master_q12=4096;song.g[G_BPM]=185;
     int32_t buf[CTL*2];unsigned total=0,changed=0,sound=0;
     preset_pos(&total);assert(total>20);
-    for(unsigned i=0;i<2*total+12;i++){
+    for(unsigned i=0;i<8*total+48;i++){
       unsigned old=TSEL->preset,eng=TSEL->eng_req;
-      dial(EN_PRESET,i<total+6?1:-1);
+      dial(EN_PRESET,i%(2*total+12)<total+6?1:-1);
       changed+=old!=TSEL->preset||eng!=TSEL->eng_req;
       for(int k=0;k<6;k++)trk_note_on(&trk[k],48+k+i%12,105);
       for(unsigned j=0;j<=i%12;j++){
