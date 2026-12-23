@@ -132,3 +132,9 @@ edit(f,'#define SMP_USER_SIZE 0x14000u','#define SMP_USER_SIZE (BOARD_SMK37?0xB0
 edit(f,'#define SMP_USER_HAS(k) 1','#define SMP_USER_HAS(k) ((unsigned)(k)<2u)')
 edit(f,'#define SMP_SHOWN SMP_USER_SLOTS','#define SMP_SHOWN 2u')
 edit(f,'#define SMP_PICK_MAX SMP_NALL - 1','#define SMP_PICK_MAX (SMP_NSETS+1)')
+# Keep the eight-entry ABI for engine tables while limiting active tracks.
+edit("core.h","    song.sel = (uint8_t)k;","    if(k>=6)return;\n    song.sel = (uint8_t)k;")
+for unit,signature in [('voice.c','static void trk_note_on(track_t *t, uint32_t note, uint32_t vel)'),('voice.c','static void trk_note_go(track_t *t, uint32_t note, uint32_t vel)'),('seq.c','static void seq_tick(track_t *t, uint32_t n)')]:
+ edit(unit,signature+'\n{',signature+'\n{\n    if(t==&trk[6]||t==&trk[7])return;')
+edit('chain_simple.c','    if(bank_used(k,a)&&bank_used(k,a+1))return 1;', '''    if(k>=6||a>=12)return 0;
+    if(bank_used(k,a)&&bank_used(k,a+1))return 1;''')

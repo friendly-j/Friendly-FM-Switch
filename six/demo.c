@@ -22,6 +22,47 @@ static void groove_shift_dial(int role,int steps){
 }
 int main(int argc,char**argv){
  ui_power_on();frame();bank_boot();
+ if(argc==3&&argv[2][0]=='u'){
+  for(int slot=0;slot<3;slot++){
+    project_new();transport_req=0;go_home();ui.home_scope=0;frame();
+    for(int k=0;k<6;k++){
+      track_select(k);frame();
+      for(int j=0;j<6;j++){
+        if(j)dial(EN_K3,1);
+        assert(live_pattern(k)==j);
+        dial(EN_K4,112);assert(chain_summary_total(k)==128);
+        uint8_t note=12+slot*36+k*6+j;
+        put_step(TSEL,0,1,&note,ST_NOTE,0);
+        assert(!ent_go(k,j*2+1));put_step(TSEL,63,1,&note,ST_NOTE,0);
+      }
+    }
+    assert(!project_save(slot));
+  }
+  bank_boot();assert(pool_alloc()==NPAT);
+  for(int slot=2;slot>=0;slot--){
+    project_load(slot);transport_req=0;frame();
+    for(int k=0;k<6;k++)for(int j=0;j<12;j++){
+       assert(!ent_go(k,j));assert(chain_summary_total(k)==128);
+       if(trk[k].step[j%2?63:0].note[0]!=12+slot*36+k*6+j/2)fprintf(stderr,"slot %d k %d half %d got %d want %d pid %u\n",slot,k,j,trk[k].step[j%2?63:0].note[0],12+slot*36+k*6+j/2,trk_pid[k]);
+       assert(trk[k].step[j%2?63:0].note[0]==12+slot*36+k*6+j/2);
+    }
+  }
+  project_load(1);transport_req=0;frame();track_select(5);assert(!ent_go(5,11));
+  uint8_t changed=121;put_step(TSEL,63,1,&changed,ST_NOTE,0);
+  assert(!project_save(1));bank_boot();
+  for(int slot=0;slot<3;slot++){
+    project_load(slot);transport_req=0;frame();
+    for(int k=0;k<6;k++)for(int j=0;j<12;j++){
+       assert(!ent_go(k,j));
+       int expected=(slot==1 && k==5 && j==11)?121:12+slot*36+k*6+j/2;
+       assert(trk[k].step[j%2?63:0].note[0]==expected);
+    }
+  }
+  track_select(5);track_select(6);assert(song.sel==5);
+  assert(!section_prepare(6,0));assert(!section_prepare(0,12));
+  puts("PASS full bank update isolated to song 2 track 6 pattern F step 128");
+  puts("PASS three songs created via K3/K4 with 108 distinct first and last notes");return 0;
+ }
  if(argc==3){
     dial(EN_K3,1);assert(live_pattern(0)==1);
     dial(EN_K4,112);assert(chain_summary_total(0)==128);
