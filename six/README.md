@@ -1,4 +1,4 @@
-# Friendly Groovebox • E4.1 emulator test
+# Friendly Groovebox • E5 emulator test
 
 ![Friendly Groovebox](../groove/fm1-boot.png)
 
@@ -6,7 +6,17 @@
 
 **Emulator only. Never flash these files to hardware.** Use a fresh empty emulator profile for each model. Load the matching .fwsc or use the app.bin for a raw application loader. Storage depends on emulator support for flash. Preserve your existing profile separately. The layout overlaps user samples and old pattern storage. Installing it on a populated unit could destroy data. The existing test firmware uses a different bank format.
 
-## E4.1 saved-song export over MIDI
+## E5 LIVE arrangement
+
+From LIVE SEQ Notes press SEQ again. Stop playback, turn REC off and switch FULL SONG off. Each song stores 32 rows referencing your existing A–F sections. Editing the music changes every use of that section. Each pass lasts as long as the longest active track in that section. Shorter tracks cycle. The time at the top estimates one complete arrangement.
+
+- K1 selects a row or + ADD. Turn K2 to create A, then choose A–F.
+- K3 selects 1–16 passes. K4 selects an action. OCT+ applies it immediately.
+- INSERT adds A before the selected row. COPY duplicates the row after it. UP and DOWN move it. DELETE removes the row, keeping the music. LOOP and ONCE set playback for the arrangement.
+- PLAY starts at the selected row. During arrangement playback use K1 then OCT+ to jump after the current pass. Stop before editing. Save the project to keep changes.
+- FULL retains independent track lists. The LIVE arrangement uses the same launch queues and stores only 33 bytes per song in existing project space.
+
+## Saved-song export over MIDI
 
 Use only with a compatible flash-backed emulator that exposes SysEx MIDI ports. Stop playback, save projects and wait for writes to finish. Leave the controls alone during export. The companion reads saved slots and all 36 pattern blocks. It checks the model, payload checksums and directory consistency before creating a new data-only file. This file excludes system firmware, user samples, custom presets, unsaved edits and settings. Keep a full snapshot separately. Never load this file as firmware.
 

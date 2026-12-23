@@ -28,7 +28,7 @@ static void arrangement_test(const char *board){
     bank_boot();project_load(0);transport_req=0;frame();
     assert(form.order[0]==2&&form.order[1]==17);
     go_page(GR_CHAIN_SIMPLE);
-    play_press();assert(transport_req==1&&ar.run);
+    press(B_PLAY);assert(transport_req==1&&ar.run);
     seq_start();transport_req=0;
     for(unsigned i=0;i<=288;i++){
         unsigned dt=i?div_samples(2):CTL;
@@ -44,9 +44,20 @@ static void arrangement_test(const char *board){
             assert(lists.cur[k]==part&&trk[k].step[0].note[0]==40+k+(part==2?12:part*30));
         }
     }
+    dial(EN_K1,-1);dial(EN_K4,5);press(B_OCTUP);assert(form.loop);
+    press(B_PLAY);assert(transport_req==1);events_block(CTL);frame();
+    assert(ar.run&&ar.row==0);
+    dial(EN_K1,1);press(B_OCTUP);assert(ar.next==1);
+    for(unsigned i=1;i<=160;i++){
+        launch_clock(div_samples(2));arr_clock();
+        for(unsigned k=0;k<6;k++)seq_tick(&trk[k],div_samples(2));
+        frame();assert(song.playing&&ar.row==(i>=128&&i<160));
+    }
+    seq_stop();frame();
+    puts("PASS PLAY, queued jump, loop and stop");
     for(int i=0;i<32;i++)form.order[i]=1+i*3;
-    form.loop=1;
+    form.order[31]=96;form.loop=1;
     assert(!project_save(0));memset(&form,0,sizeof form);bank_boot();project_load(0);
-    assert(form.loop&&arr_count()==32&&form.order[31]==94);
+    assert(form.loop&&arr_count()==32&&form.order[31]==96);
     puts("PASS LIVE arrangement synced 16/80/128, repeats, once, 32 rows and reload");
 }

@@ -14,7 +14,8 @@ static unsigned arr_len(unsigned e){
     return max?max:192;
 }
 static void arr_poll(void){
-    if(ar.run==2){
+    unsigned planning=ar.run==2;
+    if(planning){
         ar.end+=arr_len(arr_slot(ar.row));
         ar.next=ar.row;ar.repeat=ar.pass+1;
         if(ar.repeat>=arr_reps(ar.row)){
@@ -29,13 +30,13 @@ static void arr_poll(void){
         if(q->armed||q->done)continue;
         unsigned e=lists.cur[k]%NENT;
         ar.when=q->at+ent_len48(k,e);
-        if(!ent_link(k,e&~1u)||ar.when>=ar.end){
+        if(ar.run==3||!ent_link(k,e&~1u)||ar.when>=ar.end){
             if(ar.next>=32)continue;
             ar.when=ar.end;e=arr_slot(ar.next);
         }else e^=1;
         if(stage_entry(k,e,LAUNCH_LOOP,3,0)){transport_req=2;ui_message("CHECK BANK");return;}
     }
-    RING_PUBLISH();if(ar.run==2)ar.run=1;
+    RING_PUBLISH();if(planning&&ar.run==2)ar.run=1;
 }
 static void arr_play(void){
     if(!arr_count()){ui_message("K2 ADD SECTION");return;}
@@ -53,7 +54,10 @@ static void arr_play(void){
 static const char *const arr_actions[]={"INSERT","COPY","UP","DOWN","DELETE","LOOP","ONCE"};
 static void arr_turn(unsigned slot,int steps){
     int n=arr_count();
-    if(transport_busy())return;
+    if(transport_busy()){
+        if(!slot&&ar.run){ar.cursor=clamp(ar.cursor+steps,0,n-1);ui.force=1;}
+        return;
+    }
     uint8_t *p=&form.order[ar.cursor];
     if(!slot)ar.cursor=clamp(ar.cursor+steps,0,n<32?n:31);
     if(slot==1)*p=*p?16*clamp((int)arr_slot(ar.cursor)/2+steps,0,5)+arr_reps(ar.cursor):1;
@@ -62,7 +66,15 @@ static void arr_turn(unsigned slot,int steps){
     ui.force=1;
 }
 static void arr_action(void){
-    if(transport_busy())return;
+    if(transport_busy()){
+        unsigned f=motion_guard();
+        if(ar.run!=1||ar.cursor>=arr_count()){motion_unguard(f);return;}
+        ar.run=3;ar.next=ar.cursor;ar.repeat=0;
+        for(unsigned k=0;k<6;k++)if(launch_q[k].at==ar.end)launch_q[k].armed=0;
+        motion_unguard(f);
+        arr_poll();RING_PUBLISH();if(ar.run==3)ar.run=1;
+        ui.force=1;return;
+    }
     unsigned n=arr_count(),i=ar.cursor,a=ar.action;
     uint8_t *p=form.order,v=p[i];
     if(a>=5)form.loop=a==5;
@@ -88,10 +100,11 @@ static void arr_draw(void){
     for(unsigned i=0;i<n;i++)total+=arr_len(arr_slot(i))*arr_reps(i);
     cv_begin(240,60,T_BG);groove_seq_badge();
     fmt_int(b,(total*5u/4u)/song.g[G_BPM]);str_cpy(b+str_len(b),"s",3);
+    cv_text(112,HEAD_SY,&AF_S,"ARRANGE",T_THEME);
     cv_text_r(232,HEAD_SY,&AF_S,b,T_TEXT,T_BG);
     cv_text(6,31,&AF_S,form.loop?"LOOP":"ONCE",T_THEME);
-    cv_text(48,31,&AF_S,"PART    REPS",T_TEXT);
-    cv_text_r(233,31,&AF_S,arr_actions[ar.action],T_THEME,T_BG);
+    cv_text(45,31,&AF_S,"PART    REPS",T_TEXT);
+    cv_text_r(233,31,&AF_S,ar.run?"JUMP":arr_actions[ar.action],T_THEME,T_BG);
     cv_blit(0,0);
     unsigned base=clamp((int)ar.cursor-2,0,26);
     for(unsigned half=0;half<2;half++){
@@ -101,6 +114,7 @@ static void arr_draw(void){
             if(i>n)break;
             unsigned sel=i==ar.cursor,bg=sel?T_THEME:T_SURF,fg=sel?T_INK:T_TEXT;
             cv_rect(2,y,236,28,bg);y+=CAP_IN(M,28);
+            if(ar.run&&i==ar.row)cv_rect(3,j*30,4,28,T_TRK(1));
             fmt_int(b,i+1);cv_text_on(8,y,&AF_M,b,fg,bg);
             if(i==n){cv_text_on(44,y,&AF_M,"+ ADD",fg,bg);continue;}
             unsigned s=arr_slot(i)/2;

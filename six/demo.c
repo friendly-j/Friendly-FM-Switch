@@ -303,7 +303,7 @@ int main(int argc,char**argv){
     name_open(NK_SECTION,j);str_cpy(nm.s,names[j],sizeof nm.s);nm.len=nm.cur=str_len(nm.s);name_ok();
     assert(!memcmp(sections[j],names[j],strlen(names[j])));
  }
- sections[5][7]=48+songno;
+ sections[5][7]=48+songno;form.order[0]=1+16*songno;
  for(int k=0;k<6;k++){
    track_select(k);
    for(int j=0;j<12;j++){
@@ -326,7 +326,7 @@ int main(int argc,char**argv){
  }
  bank_boot();assert(pool_alloc()==NPAT);
  for(int songno=2;songno>=0;songno--){
- project_load(songno);transport_req=0;frame();assert(sections[5][7]==48+songno);
+ project_load(songno);transport_req=0;frame();assert(sections[5][7]==48+songno);assert(form.order[0]==1+16*songno);
  for(int k=0;k<6;k++){
     track_select(k);
     for(int j=0;j<12;j++){

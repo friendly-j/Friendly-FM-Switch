@@ -60,7 +60,7 @@ edit(f,'if(ae_at+64>PROJ_NAME_AT(f))return 0;', '''if(ae_at+64+sizeof form>PROJ_
 edit(f,'        if(ae_at+64<=end', '''        memset(&q->form,0,sizeof form);
         if(ae_at+64+sizeof form<=end&&!memcmp(b+ae_at+12,"FG06",4)){
             memcpy(&q->form,b+ae_at+64,sizeof form);
-            for(unsigned j=0;j<32;j++)if(q->form.order[j]>=96){memset(&q->form,0,sizeof form);break;}
+            for(unsigned j=0;j<32;j++)if(q->form.order[j]>96||(!q->form.order[j]&&j<31&&q->form.order[j+1])){memset(&q->form,0,sizeof form);break;}
         }
         if(ae_at+64<=end''')
 edit(f,'memcpy(p->section,sections,48);','memcpy(p->section,sections,48);p->form=form;')
@@ -71,3 +71,6 @@ edit('chain_simple.c','static void chain_simple_knob(uint32_t slot,int32_t steps
 static void chain_simple_knob(uint32_t slot,int32_t steps){
     if(!groove_advanced){arr_turn(slot,steps);return;}''')
 edit('chain_simple.c','static void chain_simple_draw(void){','static void chain_simple_draw(void){\n    if(!groove_advanced){arr_draw();return;}')
+# An extra display frame before the transport starts must not cancel the downbeat.
+edit("bank.c","    if (q->armed && !song.playing) {","    if (q->armed && !song.playing && !ar.run) {")
+edit("bank.c","static int bank_switch(uint32_t k, uint32_t e)\n{","static int bank_switch(uint32_t k, uint32_t e)\n{\n    if(ar.run)return 4;")
