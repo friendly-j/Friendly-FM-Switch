@@ -2,7 +2,7 @@ name: Section memory probe
 on:
   workflow_dispatch:
   push:
-    branches: [codex/groove-six-sections]
+    branches: [codex/groove-three-songs]
     paths: ['six/**', '.github/workflows/sections.yml']
 permissions:
   contents: read

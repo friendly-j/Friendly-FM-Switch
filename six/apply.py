@@ -94,3 +94,41 @@ edit('chain_simple.c','if(!bank_used(k,dest*2)){ui_message("EMPTY");return;}', '
         ui_message(transport_busy()?"STOP TO CREATE":"BANK BUSY");return;
     }''')
 edit('chain_simple.c','if(!bank_used(k,a)||!bank_used(k,a+1)||trk_keep(k))','if(!section_prepare(k,a)||trk_keep(k))')
+# Three songs x six visible tracks x six pairs of 64-step records.
+edit('core.h','#define NPAT 96u','#define NPAT 216u')
+edit('params.c','PD("SLOT", F_INT, 1, 4, 1)','PD("SLOT", F_INT, 1, 3, 1)')
+edit('project.c','static int project_save_as(uint32_t slot, const char *name)\n{','static int project_save_as(uint32_t slot, const char *name)\n{\n    if(slot>=3)return 1;')
+edit('project.c','static void project_load(uint32_t slot)\n{','static void project_load(uint32_t slot)\n{\n    if(slot>=3)return;')
+edit('ui.c','if (i >= NTRK || i == song.sel)','if (i >= 6 || i == song.sel)')
+edit('ui_graph.c','for(unsigned base=0;base<8;base+=4){','''for(unsigned base=0;base<6;base+=3){
+            cv_begin(240,87,T_BG);track_rows(base,3,29);
+            cv_blit(0,24+base*29);
+        }
+        cv_begin(240,2,T_BG);cv_blit(0,198);
+        ''','live_controls();')
+edit('ui_home.c','track_rows(0,8,17)','track_rows(0,6,22)')
+for a,b in [('CAP_IN(V,21)','CAP_IN(V,h-1)'),('CAP_IN(M,21):CAP_IN(S,h-1)','CAP_IN(M,h-1):CAP_IN(S,h-1)'),('big?14:11','big?h-8:11')]:edit('ui_home.c',a,b)
+f='bank.c'
+edit(f,'#define BK_NSECT 20u','#define BK_NSECT 40u')
+edit(f,'} bk;','} bk __attribute__((section(".pool")));')
+edit(f,'0x36424746u','0x37424746u')
+edit(f,'_Static_assert(FL_BANK_HI - FL_BANK_LO','''// Eleven spare data sectors and nine sectors from the end of USR1.
+_Static_assert(FL_DATA_HI >= 0xBB000u && FL_SMP_HI == 0xEA000u,"Pro layout");
+static uint32_t bk_sector(uint32_t i){
+    return i<11 ? 0xB0000u+i*4096u : 0xCD000u+(i-11)*4096u;
+}
+''','#else')
+edit(f,'return i < 2u ? 0xE7000u','return i>=20?0xC8000u+(i-20)*4096u:i < 2u ? 0xE7000u')
+edit(f,'uint32_t i = (off - FL_BANK_LO) >> 12;', 'uint32_t i=off<0xCD000u?(off-0xB0000u)/4096u:11+(off-0xCD000u)/4096u;')
+edit(f,'uint32_t i = off < 0xEA000u','uint32_t i=off<0xDC000u?20+(off-0xC8000u)/4096u:off < 0xEA000u')
+edit(f,'uint32_t orig, uint64_t taken','uint32_t orig, const uint8_t *taken')
+edit(f,'!((taken >> id) & 1u)','(!taken||!(taken[id/8] & (1u<<(id%8))))')
+edit(f,'uint64_t taken = 0;','uint8_t taken[(NPAT+7)/8]={0};')
+edit(f,'taken |= (uint64_t)1 << n;','taken[n/8]|=1u<<(n%8);')
+edit(f,'    bk_hdr_t h[BK_NSECT];','    static bk_hdr_t h[BK_NSECT] __attribute__((section(".pool")));')
+edit(f,'    uint8_t ok[BK_NSECT];','    uint8_t ok[BK_NSECT];')
+f='eng_sample.c'
+edit(f,'#define SMP_USER_SIZE 0x14000u','#define SMP_USER_SIZE (BOARD_SMK37?0xB000u:0x14000u)')
+edit(f,'#define SMP_USER_HAS(k) 1','#define SMP_USER_HAS(k) ((unsigned)(k)<2u)')
+edit(f,'#define SMP_SHOWN SMP_USER_SLOTS','#define SMP_SHOWN 2u')
+edit(f,'#define SMP_PICK_MAX SMP_NALL - 1','#define SMP_PICK_MAX (SMP_NSETS+1)')
