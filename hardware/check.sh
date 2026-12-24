@@ -12,6 +12,8 @@ sed 's/^int main(void)/int upstream_main(void)/' tests/ui_test.c > "$tmp/host.in
  cat firmware/src/editor_backup.c
 ) > "$tmp/wire.inc"
 clang -std=gnu11 -w -g -fsanitize=address,undefined -fno-sanitize-recover=all -DFELUCCA_CDC=0 -I"$tmp" -Itests -Igenerated -Ifirmware/src -Ifirmware/hal -DGROOVE_HOST=1 trial/demo.c -lm -o "$tmp/panel"
+"$tmp/panel" fm1 live
 "$tmp/panel" fm1 volatile
 "$tmp/panel" fm1 arrange
 "$tmp/panel" fm1 sweep
+"$tmp/panel" fm1 override
