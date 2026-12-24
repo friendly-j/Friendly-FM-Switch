@@ -1,0 +1,73 @@
+name: Friendly Groovebox E6 FM-1 volatile hardware candidate
+on:
+  workflow_dispatch:
+  push:
+    branches: [codex/groove-three-songs]
+    paths: ['hardware/**', '.github/workflows/ram.yml']
+permissions:
+  contents: read
+jobs:
+  verify:
+    strategy:
+      fail-fast: false
+      matrix:
+        board: [fm1]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: lelacnoir-lab/Sillage
+          ref: c8c65afbbe1fd0b159a6b2cebef59c7569a4928b
+          path: sillage
+          persist-credentials: false
+      - name: Apply overlay and verify the FM-1 trial
+        working-directory: sillage
+        run: |
+          python3 ../groove/apply.py
+          python3 ../six/apply.py
+          python3 ../hardware/ram.py
+          bash ../hardware/check.sh
+      - name: Install Sillage's Linux compiler
+        working-directory: sillage
+        run: |
+          bash tools/get_toolchain.sh "$RUNNER_TEMP/jieli"
+          echo "JIELI_TOOLCHAIN=$RUNNER_TEMP/jieli/toolchain" >> "$GITHUB_ENV"
+      - name: Compile with upstream memory limits and check the package
+        working-directory: sillage
+        env:
+          TARGET: ${{ matrix.board }}
+        run: |
+          export AC79_SDK="$PWD/sdk"
+          bash recompiler-fm1.sh
+          python3 - <<'PY'
+          import os,sys,hashlib
+          from pathlib import Path
+          sys.path.insert(0,'tools')
+          import fm1_install as f
+          board=os.environ['TARGET']
+          name,identity={'fm1':('felucca','FM-1_946391'),'smk37':('skiff-smk37','SMK-37 Pro_700')}[board]
+          data=Path('build',name+'.fwsc').read_bytes()
+          assert f.product_of(data)==identity
+          assert f.files_ok(f.logical_image(data))
+          out=Path('candidate')
+          out.mkdir()
+          prefix='Friendly-Groovebox-E6-FM1-RAM-TEST'
+          target=out/(prefix+'.fwsc')
+          app=out/(prefix+'-app.bin')
+          app.write_bytes(Path('build/felucca.bin').read_bytes())
+          target.write_bytes(data)
+          (out/'SHA256SUMS').write_text(hashlib.sha256(data).hexdigest()+'  '+target.name+'\n'+hashlib.sha256(app.read_bytes()).hexdigest()+'  '+app.name+'\n')
+          print(identity,'package checks passed. No release or installation.')
+          PY
+          cp -r LICENSE LICENSES LICENSING.md ../hardware/README.md candidate/
+          cp --parents assets/*/ATTRIBUTION.* candidate/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Friendly-Groovebox-E6-FM1-RAM-TEST
+          path: sillage/candidate/
+          if-no-files-found: error
+          retention-days: 60
