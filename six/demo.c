@@ -22,8 +22,14 @@ static void groove_shift_dial(int role,int steps){
     fm1_in.buttons&=~b;frame();assert(!ui.menu);
 }
 #include "arrange_test.h"
+#ifdef FG_PERSIST_TEST
+#include "e7_test.h"
+#endif
 int main(int argc,char**argv){
  ui_power_on();frame();bank_boot();
+#ifdef FG_PERSIST_TEST
+ if(argc==3&&!strcmp(argv[2],"blanklive")){blank_live_test();return 0;}
+#endif
  if(argc==3&&!strcmp(argv[2],"arrange")){arrangement_test(argv[1]);return 0;}
  if(argc==3&&!strcmp(argv[2],"sweep")){
     for(unsigned i=0;i<BK_NSECT;i++){
@@ -267,7 +273,7 @@ int main(int argc,char**argv){
   puts("PASS full bank update isolated to song 2 track 6 pattern F step 128");
   puts("PASS three songs created via K3/K4 with 108 distinct first and last notes");return 0;
  }
- if(argc==3){
+ if(argc==3&&strcmp(argv[2],"allfx")){
     dial(EN_K3,1);assert(live_pattern(0)==1);
     dial(EN_K4,112);assert(chain_summary_total(0)==128);
     groove_shift_dial(EN_K3,1);assert(nm.kind==NK_SECTION && nm.slot==1);
@@ -363,7 +369,13 @@ int main(int argc,char**argv){
     }
     dial(EN_K3,-8);assert(live_pattern(k)==0);
  }
+#ifdef FG_PERSIST_TEST
+ if(argc==3&&!strcmp(argv[2],"allfx"))full_live_test(songno);
+#endif
  }
+#ifdef FG_PERSIST_TEST
+ if(argc==3&&!strcmp(argv[2],"allfx"))return 0;
+#endif
  assert(project_save(3));
  for(int i=0;i<6;i++)assert(!memcmp(sections[i],names[i],strlen(names[i])));
  track_select(0);go_home();ui.home_scope=0;frame();

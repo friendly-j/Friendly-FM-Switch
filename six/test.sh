@@ -13,8 +13,9 @@ for board in fm1 smk37; do
       sed -n '/^static uint32_t st_crc32/,/^}/p' firmware/src/storage.c
       cat firmware/src/editor_backup.c
     ) > "$tmp/wire.inc"
-    "${CC:-cc}" -std=gnu11 -w -g -fsanitize=address,undefined -fno-sanitize-recover=all -DFELUCCA_CDC=0 \
+    "${CC:-cc}" -DFG_PERSIST_TEST=1 -O1 -std=gnu11 -w -g -fsanitize=address,undefined -fno-sanitize-recover=all -DFELUCCA_CDC=0 \
         -I"$tmp" -Itests -Igenerated -Ifirmware/src -Ifirmware/hal "${flags[@]}" "$here/demo.c" -lm -o "$tmp/$board"
+    "$tmp/$board" "$board" blanklive
     "$tmp/$board" "$board" arrange
     "$tmp/$board" "$board" sweep
     "$tmp/$board" "$board" fx
@@ -27,4 +28,5 @@ for board in fm1 smk37; do
     "$tmp/$board" "$board" restore "$tmp/$board.bank.midi"
     "$tmp/$board" "$board" fresh
     "$tmp/$board" "$board"
+    "$tmp/$board" "$board" allfx
 done

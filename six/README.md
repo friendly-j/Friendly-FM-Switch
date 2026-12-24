@@ -1,4 +1,4 @@
-# Friendly Groovebox • E5.2 emulator test
+# Friendly Groovebox • E7 emulator test
 
 ![Friendly Groovebox](../groove/fm1-boot.png)
 
@@ -6,7 +6,13 @@
 
 **Emulator only. Never flash these files to hardware.** Use a fresh empty emulator profile for each model. Load the matching .fwsc or use the app.bin for a raw application loader. Storage depends on emulator support for flash. Preserve your existing profile separately. The layout overlaps user samples and old pattern storage. Installing it on a populated unit could destroy data. The existing test firmware uses a different bank format.
 
-## E5.2 storage checks
+## E7 playback and storage
+
+Use a fresh emulator with writable, persistent flash. Test a short project in each of slots 1–3 and reload it after restarting the emulator before spending time on a song. RAM ONLY means the emulator cannot use the full bank. Do not overwrite a previous profile. This build has no automatic migration.
+
+K3 changes the selected track on the next step during normal playback. Two forward 128-step patterns stay in phase. K4 adjusts the length from 1 to 128 during playback. A LIVE arrangement override normally lasts until the next programmed pass. Empty patterns created live keep their timing in memory until stopped. Newly edited note data uses eight temporary 64-step records. Stop and save between recording batches. Existing saved patterns can play from the full bank.
+
+## Storage checks
 
 Sample erase, upload and finalisation commands now check physical slot availability. The flash build scans all 40 bank sectors before enabling persistence. An unknown nonempty sector, unreadable bank, invalid committed checksum or occupied SMK stock marker switches off persistent storage. Preserve the original profile if RAM ONLY appears. There is no automatic conversion or repair. New writes put an eight-byte pending marker in the unused header page before writing the payload. The committed header still goes last. Intact E5 bank records remain readable. An interrupted older write without a marker can block persistence.
 
@@ -62,7 +68,7 @@ If a pattern change shows RAM ONLY, the emulator has no usable flash. All six tr
 
 Three independently created songs can occupy the shared bank simultaneously. Six active tracks per song each have six named sections A–F of up to 128 steps. The six labels (up to eight bytes each) belong to the song. The notes are independent per track.
 
-K3 selects a section, Shift + K3 opens its name editor and K4 sets the length in LIVE. A new section needs two free records and is created while stopped. The underlying audio tables keep eight entries for compatibility. Selection, note input and sequencer ticks are limited to six. Some secondary screens and editor protocols still assume the old track and slot counts.
+K3 selects a section, Shift + K3 opens its name editor and K4 sets the length in LIVE. A new section needs two free records and can be created while playing. The underlying audio tables keep eight entries for compatibility. Selection, note input and sequencer ticks are limited to six. Some secondary screens and editor protocols still assume the old track and slot counts.
 
 The bank always allocates 216 fixed records. Every record contains 8 header bytes, 576 bytes for 64 nine-byte steps, 48 bytes of microtiming, and 8 bytes for two automation events or locks. The same space is available whether steps are silent or contain four notes. There is no additional content-dependent compression. A third event in a half is refused. The 64-event original format would require 58 sectors with four rotation sectors, versus 40 here.
 
@@ -81,7 +87,7 @@ These are gross allocations before sample headers. Physical sector ownership, up
 
 Use HOME as the modifier on FM-1 or KNOB BANK on SMK-37 Pro. Hold LFO for 1.5 seconds to switch LIVE and FULL.
 
-On LIVE Home, adjust K4 during regular loop playback for an existing section. Stop to create sections, resolve pending launches or meter changes, and leave song arrangement playback before resizing. Stop and save to persist changes. FULL SEQ Sections uses K3 for section and K4 for length. The Steps page uses K1 for length and no longer cycles irregular meters below step one.
+Stop and save to persist changes. FULL SEQ Sections uses K3 for section and K4 for length. The Steps page uses K1 for length and no longer cycles irregular meters below step one.
 
 On SEQ Notes, stop playback and hold the modifier while turning a knob.
 
