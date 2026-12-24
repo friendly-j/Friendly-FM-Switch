@@ -1,0 +1,104 @@
+name: Friendly Groovebox FM-1 physical beta 3
+on:
+  workflow_dispatch:
+  push:
+    branches: [codex/groove-three-songs]
+    paths: ['beta3/**', '.github/workflows/beta3.yml']
+permissions:
+  contents: read
+jobs:
+  verify:
+    strategy:
+      fail-fast: false
+      matrix:
+        board: [fm1]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: lelacnoir-lab/Sillage
+          ref: c8c65afbbe1fd0b159a6b2cebef59c7569a4928b
+          path: sillage
+          persist-credentials: false
+      - name: Apply overlay and exercise the FM-1 panel with simulated storage
+        working-directory: sillage
+        run: |
+          python3 ../groove/apply.py
+          python3 ../six/apply.py
+          python3 ../six/persistent.py
+          python3 ../beta3/bank_guard.py
+          python3 ../beta3/session.py
+          mkdir "$RUNNER_TEMP/fg-tests"
+          cp -R ../six/. "$RUNNER_TEMP/fg-tests/"
+          cp ../beta3/autosave_test.h "$RUNNER_TEMP/fg-tests/"
+          cp firmware/src/project.c "$RUNNER_TEMP/project-target.c"
+          python3 ../beta3/extend_tests.py "$RUNNER_TEMP/fg-tests/demo.c"
+          CC=clang bash "$RUNNER_TEMP/fg-tests/test.sh"
+          cp "$RUNNER_TEMP/project-target.c" firmware/src/project.c
+          python3 ../beta/apply.py
+          sed -n '/^static int fg_objects_ok(void)/,/^}/p' firmware/src/project.c > /tmp/guard.inc
+          clang -I/tmp -Ifirmware/src -fsanitize=address,undefined ../beta/guard_test.c -o /tmp/guard-test
+          /tmp/guard-test
+          python3 ../beta2/apply.py
+          sed -n '/^static int fg_format_range(/,/^static int fg_objects_ok(/p' firmware/src/project.c | sed '$d' >/tmp/format.inc
+          clang -I/tmp -Ifirmware/hal -fsanitize=address,undefined ../beta2/format_test.c -o /tmp/format-test
+          /tmp/format-test
+          python3 ../beta3/apply.py
+          sed -n '/^static uint8_t st_page/,/^}/p' firmware/src/storage_hw.c > /tmp/program.inc
+          sed -n '/^static const uint32_t fg_pending/p' firmware/src/bank.c > /tmp/marker.inc
+          clang -I/tmp -Ifirmware/hal -Ifirmware/src -fsanitize=address,undefined ../beta3/flash_test.c -o /tmp/flash-test
+          /tmp/flash-test
+      - name: Install Sillage's Linux compiler
+        working-directory: sillage
+        run: |
+          bash tools/get_toolchain.sh "$RUNNER_TEMP/jieli"
+          echo "JIELI_TOOLCHAIN=$RUNNER_TEMP/jieli/toolchain" >> "$GITHUB_ENV"
+      - name: Compile with upstream memory limits and check the package
+        working-directory: sillage
+        env:
+          TARGET: ${{ matrix.board }}
+        run: |
+          export AC79_SDK="$PWD/sdk" FELUCCA_ICONS=0
+          if [[ "$TARGET" == smk37 ]]; then
+            sed "s/'--board','fm1'/'--board','smk37','--model','pro'/" recompiler-fm1.sh > build-pro.sh
+            bash build-pro.sh
+          else
+            bash recompiler-fm1.sh
+          fi
+          python3 - <<'PY'
+          import os,sys,hashlib
+          from pathlib import Path
+          sys.path.insert(0,'tools')
+          import fm1_install as f
+          board=os.environ['TARGET']
+          name,identity={'fm1':('felucca','FM-1_946391'),'smk37':('skiff-smk37','SMK-37 Pro_700')}[board]
+          data=Path('build',name+'.fwsc').read_bytes()
+          assert f.product_of(data)==identity
+          assert f.files_ok(f.logical_image(data))
+          out=Path('candidate')
+          out.mkdir()
+          prefix='Friendly-Groovebox-FM1-Beta3'
+          target=out/(prefix+'.fwsc')
+          app=out/(prefix+'-app.bin')
+          app.write_bytes(Path('build/felucca.bin').read_bytes())
+          target.write_bytes(data)
+          (out/'SHA256SUMS').write_text(hashlib.sha256(data).hexdigest()+'  '+target.name+'\n'+hashlib.sha256(app.read_bytes()).hexdigest()+'  '+app.name+'\n')
+          print(identity,'package checks passed. Physical beta; hardware verification pending.')
+          PY
+          cp -r LICENSE LICENSES LICENSING.md ../beta3/README.md ../six/*.png candidate/
+          cp ../six/backup.py ../six/songs.py ../groove/fm1-boot.png candidate/
+          sed -i 's|../groove/fm1-boot.png|fm1-boot.png|' candidate/README.md
+          cp --parents assets/*/ATTRIBUTION.* candidate/
+          base64 -d ../beta2/acoustic.b64 > candidate/Accoustic.bank
+          cp ../beta2/acoustic.py ../beta2/SAMPLE-CREDITS.txt candidate/
+          python3 candidate/acoustic.py --check
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Friendly-Groovebox-FM1-Beta3
+          path: sillage/candidate/
+          if-no-files-found: error
+          retention-days: 60
