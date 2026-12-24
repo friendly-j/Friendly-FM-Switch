@@ -66,3 +66,70 @@ static void arrange_live_test(void){
     for(unsigned k=0;k<6;k++)assert(live_pattern(k)==1);
     puts("PASS Home override during ARRANGE, 119 steps and next row on time");
 }
+static unsigned occupied(void){
+    unsigned n=0;
+    for(unsigned i=0;i<sizeof startup.ram.owner;i++)n+=!!startup.ram.owner[i];
+    return n;
+}
+static void dense_test(void){
+    host_storage=0;bank_boot();project_new();transport_req=0;
+    go_home();ui.home_scope=0;frame();
+    for(unsigned p=0;p<2;p++){
+        for(unsigned k=0;k<6;k++){
+            track_select(k);frame();
+            if(p)dial(EN_K3,1);
+            dial(EN_K4,112);
+            assert(chain_summary_total(k)==128);
+            for(unsigned half=0;half<2;half++){
+                assert(!ent_go(k,2*p+half));
+                for(unsigned i=0;i<64;i++){
+                    uint8_t pitch=32+12*p+2*k+half;
+                    put_step(TSEL,i,1,&pitch,ST_NOTE,0);
+                }
+                if(trk_keep(k)){
+                    fprintf(stderr,"capacity reached at %u halves, pattern %u track %u half %u before FX\n",occupied(),p+1,k+1,half+1);
+                    abort();
+                }
+            }
+            assert(!ent_go(k,2*p));
+        }
+        assert(occupied()==12*(p+1));
+        seq_start();frame();
+        for(int k=5;k>=4;k--){
+            track_select(k);frame();
+            trk[k].p[P_DIST]=72;trk[k].p[P_CHOR]=82;trk[k].p[P_DLY]=64;trk[k].p[P_REV]=72;
+            for(int j=0;j<4;j++){rack_knob[k][j]=36;clean_knob[k][j]=20;}
+            ae_mode[k]=1;
+            int32_t buf[CTL*2];
+            for(int j=0;j<12;j++)mix_block(buf,CTL);
+            assert(!trk_keep(k)&&occupied()==12*(p+1));
+        }
+        for(int k=0;k<6;k++){
+            track_select(k);frame();dial(EN_K3,1);live_tick();assert(live_pattern(k)==p+1);
+            dial(EN_K3,-1);live_tick();assert(live_pattern(k)==p);
+        }
+        for(int i=0;i<260;i++)live_tick();
+        seq_stop();frame();
+        for(int k=0;k<6;k++){
+            for(int h=0;h<2;h++){
+                assert(!ent_go(k,p*2+h));
+                for(int j=0;j<64;j++)assert(trk[k].step[j].note[0]==32+12*p+2*k+h);
+            }
+            assert(!ent_go(k,p*2));
+        }
+    }
+    assert(occupied()==24);
+    track_select(0);frame();dial(EN_K3,1);uint8_t extra=99;
+    put_step(TSEL,0,1,&extra,ST_NOTE,0);assert(trk_keep(0)&&TSEL->step[0].note[0]==99);
+    for(int k=0;k<6;k++)for(int j=0;j<4;j++){
+        assert(!pat_read(ent_pat(k,j),bk_rec));
+        for(unsigned i=0;i<64;i++){step_t st;assert(step_get9(&st,bk_rec+BK_STEPS+i*9)&&st.note[0]==32+12*(j/2)+2*k+j%2);}
+    }
+    step_clear(&TSEL->step[0]);assert(!trk_keep(0));
+    dial(EN_K3,-1);assert(live_pattern(0)==1);
+    section_edit(0);assert(occupied()==22);
+    dial(EN_K3,1);put_step(TSEL,0,1,&extra,ST_NOTE,0);assert(!trk_keep(0)&&occupied()==23);
+    assert(!project_used(0));project_new();frame();assert(!occupied());
+    puts("PASS full-bank clear, reuse and fresh session");
+    puts("PASS two 6x128 patterns, stacked FX 6 then 5, live switches and capacity refusal");
+}
