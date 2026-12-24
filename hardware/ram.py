@@ -35,7 +35,7 @@ for call in ['ota_boot_cleanup','ota_session']:
  s,n=re.subn(r'if \(flash_ok\)(\s+)'+call+r'\(\)',r'if (trial_update_ok)\1'+call+'()',p.read_text())
  assert n==1
  p.write_text(s)
-change('ui_draw.c','    cv_blit(0,154);','''    cv_text_in(0,51-AF_S_CAP_Y,240,&AF_S,"E6.2 FM-1   RAM ONLY",blue,bg);
+change('ui_draw.c','    cv_blit(0,154);','''    cv_text_in(0,51-AF_S_CAP_Y,240,&AF_S,"E6.3 FM-1   RAM ONLY",blue,bg);
     cv_blit(0,154);''')
 change('main.c','    kb_boot_hold = 0;','    kb_boot_hold = 0;\n    ui_message("RAM ONLY - NO SAVES");')
 import shutil
@@ -185,3 +185,17 @@ change('project.c','    lists_clear();\n    scene_forget();','    lists_clear();
 change('../../trial/demo.c','hidden step 128 and capacity refusal','hidden step 128 and ninth record')
 # A cleared step must compare equal to a fresh rest in ram_put.
 change('ui.c','static void step_clear(step_t *st)\n{','static void step_clear(step_t *st)\n{\n    memset(st->note,0,sizeof st->note);')
+# A NOW change in mid-pass must still take the upcoming 64/65 boundary.
+change('launch.c','    take_p0[k] = take_pass[k];                     /* (phase 5)', '    take_p0[k] = (uint16_t)(take_pass[k] - (now && !ar.run && !launch_q[k].adv)); /* (phase 5)')
+change(f,'        int rc=stage_entry(k,dest*2,LAUNCH_NOW,arranged?3:0,0);','''        unsigned target=dest*2;
+        if(!arranged && !lists.song && trk[k].p[P_DIR]==DIR_FWD &&
+           chain_summary_total(k)==128 && ent_link(k,target) &&
+           (resize_to[k][dest]?resize_to[k][dest]==128:
+            pool_len(ent_pat(k,target))==64&&pool_len(ent_pat(k,target+1))==64)){
+            unsigned pos=(lists.cur[k]&1u)*64+trk[k].seq_idx;
+            target+=((pos+1)&127u)>=64;
+        }
+        int rc=stage_entry(k,target,LAUNCH_NOW,arranged?3:0,0);''')
+shutil.copyfile(Path(__file__).with_name('stress.h'),trial/'stress.h')
+change('../../trial/demo.c','#include "live.h"','#include "live.h"\n#include "stress.h"')
+change('../../trial/demo.c',' if(argc==3&&!strcmp(argv[2],"dense"))',' if(argc==3&&!strcmp(argv[2],"stress")){stress_test();return 0;}\n if(argc==3&&!strcmp(argv[2],"dense"))')

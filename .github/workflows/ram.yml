@@ -1,4 +1,4 @@
-name: Friendly Groovebox E6.2 FM-1 volatile hardware candidate
+name: Friendly Groovebox E6.3 FM-1 volatile hardware candidate
 on:
   workflow_dispatch:
   push:
@@ -55,7 +55,7 @@ jobs:
           assert f.files_ok(f.logical_image(data))
           out=Path('candidate')
           out.mkdir()
-          prefix='Friendly-Groovebox-E6.2-FM1-RAM-TEST'
+          prefix='Friendly-Groovebox-E6.3-FM1-RAM-TEST'
           target=out/(prefix+'.fwsc')
           app=out/(prefix+'-app.bin')
           app.write_bytes(Path('build/felucca.bin').read_bytes())
@@ -67,7 +67,7 @@ jobs:
           cp --parents assets/*/ATTRIBUTION.* candidate/
       - uses: actions/upload-artifact@v4
         with:
-          name: Friendly-Groovebox-E6.2-FM1-RAM-TEST
+          name: Friendly-Groovebox-E6.3-FM1-RAM-TEST
           path: sillage/candidate/
           if-no-files-found: error
           retention-days: 60
