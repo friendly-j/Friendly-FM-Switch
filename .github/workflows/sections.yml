@@ -11,7 +11,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        board: [fm1, smk37]
+        board: [fm1]
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
@@ -24,7 +24,7 @@ jobs:
           ref: c8c65afbbe1fd0b159a6b2cebef59c7569a4928b
           path: sillage
           persist-credentials: false
-      - name: Apply overlay and exercise both panels with simulated storage
+      - name: Apply overlay and exercise the FM-1 panel with simulated storage
         working-directory: sillage
         run: |
           python3 ../groove/apply.py

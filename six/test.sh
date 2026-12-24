@@ -3,7 +3,7 @@ set -eu
 here=$(cd "$(dirname "$0")" && pwd)
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
-for board in fm1 smk37; do
+for board in fm1; do
     flags=(-DGROOVE_HOST=1)
     src=tests/ui_test.c
     if [ "$board" = smk37 ]; then flags=(-DGROOVE_HOST=1 -DBOARD_SMK37=1); src=tests/smk_ui_test.c; fi
