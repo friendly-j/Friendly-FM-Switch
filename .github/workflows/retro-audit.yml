@@ -1,0 +1,67 @@
+name: Friendly Groovebox FM-1 engine memory audit
+on:
+  push:
+    branches: [codex/fm1-retro-audit]
+    paths: ['retro-audit/**', '.github/workflows/retro-audit.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  size:
+    strategy:
+      fail-fast: false
+      matrix:
+        variant: [baseline, no-grain, no-voice, no-slice, no-three, three-to-lofi, three-to-retro]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: lelacnoir-lab/Sillage
+          ref: c8c65afbbe1fd0b159a6b2cebef59c7569a4928b
+          path: sillage
+          persist-credentials: false
+      - name: Reproduce Beta 3 and apply compile-only size experiment
+        working-directory: sillage
+        env:
+          VARIANT: ${{ matrix.variant }}
+        run: |
+          python3 ../groove/apply.py
+          python3 ../six/apply.py
+          python3 ../six/persistent.py
+          python3 ../beta3/bank_guard.py
+          python3 ../beta3/session.py
+          python3 ../beta/apply.py
+          python3 ../beta2/apply.py
+          python3 ../beta3/apply.py
+          python3 ../retro-audit/measure.py "$VARIANT"
+      - name: Install target compiler
+        working-directory: sillage
+        run: |
+          bash tools/get_toolchain.sh "$RUNNER_TEMP/jieli"
+          echo "JIELI_TOOLCHAIN=$RUNNER_TEMP/jieli/toolchain" >> "$GITHUB_ENV"
+      - name: Compile FM-1 and measure target memory
+        working-directory: sillage
+        env:
+          VARIANT: ${{ matrix.variant }}
+        run: |
+          set -o pipefail
+          export AC79_SDK="$PWD/sdk" FELUCCA_ICONS=0
+          case "$VARIANT" in
+            no-slice|no-three|three-to-lofi|three-to-retro) export FELUCCA_SLICE=0;;
+            *) export FELUCCA_SLICE=1;;
+          esac
+          bash recompiler-fm1.sh 2>&1 | tee "$RUNNER_TEMP/memory.log"
+          python3 - <<'PY'
+          import os,re
+          from pathlib import Path
+          log=Path(os.environ['RUNNER_TEMP'],'memory.log').read_text()
+          line=re.search(r'image \d+ B; RAM \.data\+\.bss \d+ B of \d+; pool \d+ B of \d+; RAM code \+ \.ramx \d+ B of \d+',log)
+          assert line, 'compiler memory summary missing'
+          result=os.environ['VARIANT']+': '+line.group()
+          print('AUDIT RESULT',result)
+          with open(os.environ['GITHUB_STEP_SUMMARY'],'a') as f: f.write(result+'\n\nNot a release; install prohibited.\n')
+          PY
