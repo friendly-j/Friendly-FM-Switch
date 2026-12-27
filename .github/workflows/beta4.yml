@@ -32,6 +32,7 @@ jobs:
           python3 ../six/persistent.py
           python3 ../beta3/bank_guard.py
           python3 ../beta3/session.py
+          cp -R firmware/src "$RUNNER_TEMP/beta3-src"
           python3 ../beta4/apply.py
           mkdir "$RUNNER_TEMP/fg-tests"
           cp -R ../six/. "$RUNNER_TEMP/fg-tests/"
@@ -48,7 +49,8 @@ jobs:
           p=p.with_name('test.sh');p.write_text(p.read_text().replace('    "$tmp/$board" "$board" autosave','    "$tmp/$board" "$board" browser\n    "$tmp/$board" "$board" autosave'))
           PYTEST
           CC=clang bash "$RUNNER_TEMP/fg-tests/test.sh"
-          cp "$RUNNER_TEMP/project-target.c" firmware/src/project.c
+          rm -rf firmware/src
+          cp -R "$RUNNER_TEMP/beta3-src" firmware/src
           python3 ../beta/apply.py
           sed -n '/^static int fg_objects_ok(void)/,/^}/p' firmware/src/project.c > /tmp/guard.inc
           clang -I/tmp -Ifirmware/src -fsanitize=address,undefined ../beta/guard_test.c -o /tmp/guard-test
@@ -62,6 +64,7 @@ jobs:
           sed -n '/^static const uint32_t fg_pending/p' firmware/src/bank.c > /tmp/marker.inc
           clang -I/tmp -Ifirmware/hal -Ifirmware/src -fsanitize=address,undefined ../beta3/flash_test.c -o /tmp/flash-test
           /tmp/flash-test
+          python3 ../beta4/apply.py
       - name: Install Sillage's Linux compiler
         working-directory: sillage
         run: |
