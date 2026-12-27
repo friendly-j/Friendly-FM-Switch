@@ -24,7 +24,6 @@ edit('ui.c','e->presets != SMP_PRESET_TABLE && e->presets != GRAIN_PRESETS','e->
 edit('ui.c','ENGINES[e]->presets==GRAIN_PRESETS?GRAIN_NALIAS:0u','0u')
 # Retain old favourite flag bit for settings format compatibility, but no separate override.
 edit('ui.c','    if(!groove_advanced && groove_favs)return 1;\n','')
-edit('settings_persist.c','groove_favs=(s->room[1]>>1)&1u;','groove_favs=0;')
 # Browser-only ordered index. Persistent engine/preset IDs remain exactly as before.
 # Factory + user sounds sorted together; shell sort once on first use or when the user bank changes.
 # Filter selection never loads a sound; scrolling selects a visible matching preset.
