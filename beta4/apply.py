@@ -22,6 +22,12 @@ edit('core.h','(NENGINES - !FELUCCA_FM4 - !FELUCCA_SLICE - 4u)','(NENGINES - !FE
 edit('ui.c','    if(e->presets==GRAIN_PRESETS&&k<NELEM(GRAIN_PRESET_ORIG))return GRAIN_PRESET_ORIG[k];\n','')
 edit('ui.c','e->presets != SMP_PRESET_TABLE && e->presets != GRAIN_PRESETS','e->presets != SMP_PRESET_TABLE')
 edit('ui.c','ENGINES[e]->presets==GRAIN_PRESETS?GRAIN_NALIAS:0u','0u')
+# Restore safe arithmetic in the retired chip/noise DSP before enabling it.
+edit('eng_lofi.c','((s + (1 << (15 - bits))) >> (16 - bits)) << (16 - bits)','((s + (1 << (15 - bits))) >> (16 - bits)) * (1 << (16 - bits))')
+edit('eng_lofi.c','(s >> 12) << 12','(s >> 12) * 4096')
+edit('eng_noise.c','(tg << 4)','(tg * 16)')
+edit('eng_noise.c','(y << 8)','(y * 256)')
+edit('eng_noise.c','(uint32_t)(y >> (crsh / 11) << (crsh / 11))','(uint32_t)(y >> (crsh / 11)) << (crsh / 11)')
 # Retain old favourite flag bit for settings format compatibility, but no separate override.
 edit('ui.c','    if(!groove_advanced && groove_favs)return 1;\n','')
 # Browser-only ordered index. Persistent engine/preset IDs remain exactly as before.
