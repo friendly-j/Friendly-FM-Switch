@@ -19,8 +19,8 @@ int main(void){
  static const char *const old[]={"WT MORPH PAD","WT DIGI BASS","WT SILK LEAD","WT BELL PICK","WT VOX PAD","WT INIT"};
  for(unsigned i=0;i<6;i++)assert(!strcmp(WT_PRESETS[i].name,old[i]));
  for(unsigned n=0;n<4;n++){
-  assert(!memcmp(WT_FRAMES[5][0],WT_FRAMES[5][n],sizeof WT_FRAMES[5][n]));
-  if(n)assert(memcmp(WT_FRAMES[6][n-1],WT_FRAMES[6][n],sizeof WT_FRAMES[6][n]));
+  for(unsigned i=0;i<128;i++)assert(wt_frame(5,0,i<<25)==wt_frame(5,n,i<<25));
+  if(n)assert(memcmp(OMNI_FULL[n],OMNI_FULL[n+1],sizeof OMNI_FULL[0]));
  }
  // All factory preset browser entries including the new ones, alphabetical in existing engine.
  track_select(0);ui.preset_lists[0]=1;browse_eng[0]=0;
