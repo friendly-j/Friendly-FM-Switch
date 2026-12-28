@@ -187,7 +187,7 @@ static void custom_factory(void);
 static void track_clear_all(unsigned);''')
 edit('ui.c','static void apply_preset(uint32_t pi) { apply_preset_to(TSEL, pi); }','static void apply_preset(uint32_t pi) { if(!custom_load(TSEL->eng_req,pi))apply_preset_to(TSEL, pi); }')
 edit('ui.c','else if(engine_preset(TSEL,e,k))return;','else if(!custom_load(e,k)&&engine_preset(TSEL,e,k))return;')
-edit('ui.c','CF_INIT_STORE, CF_COUNT','CF_INIT_STORE, CF_CLEAR_TRACK, CF_COUNT')
+edit('ui.c','CF_COUNT };','CF_CLEAR_TRACK, CF_COUNT };')
 edit('ui_input.c','    if(!ui.home && p->graph==GR_BROWSE && !k){','''    if(ui.home && k==3){confirm_open(CF_CLEAR_TRACK,song.sel);return 1;}
     if(!ui.home && p->graph==GR_BROWSE && k==1){custom_factory();return 1;}
     if(!ui.home && p->graph==GR_BROWSE && k==2){custom_save();return 1;}
