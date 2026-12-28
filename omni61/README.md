@@ -10,7 +10,7 @@ Three new factory presets in the WAVETABLE engine:
 
 All three are dry by default; add reverb or other FX to taste. Use normal notes/chords, the existing chord keys function, ARP and SEQ. These are instrument presets, not a new chord-strum control mode. The original FoMni shimmer varies with chord root and string position; this first port approximates it with a fixed rate and the existing wavetable modulation/filter/envelope. User sound comparison on the physical FM-1 remains necessary.
 
-The new two banks are generated at build time from four 100-point, single-cycle wave shapes, with DC removed and 16/8 harmonic limits for the existing mip levels. No drum samples, rhythms, songs or FoMni firmware binaries imported. The five original banks and six original WAVETABLE preset IDs are unchanged; the new three are appended. Existing song and custom-preset storage formats are unchanged. No new permanent voice buffers.
+The new two banks are generated at build time from four 100-point, single-cycle wave shapes, with DC removed and 16/8 harmonic limits for the existing mip levels. The compact new banks use five unique 128/64-point cycles; the chord shares one frame and the original five banks remain byte-for-byte unchanged. No drum samples, rhythms, songs or FoMni firmware binaries imported. The five original banks and six original WAVETABLE preset IDs are unchanged; the new three are appended. Existing song and custom-preset storage formats are unchanged. No new permanent voice buffers.
 
 ## Attribution and licence
 
