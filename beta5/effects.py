@@ -130,6 +130,9 @@ edit('project.c','memcpy(ae_mode,p->auto_eq,NTRK);','memcpy(ae_mode,p->auto_eq,N
 edit('project.c','    h=as_mix(h,ae_mode,sizeof ae_mode);','    h=as_mix(h,ae_mode,sizeof ae_mode);h=as_mix(h,fx3_knob,sizeof fx3_knob);')
 edit('project.c','memset(ae_mode,0,NTRK);','memset(ae_mode,0,NTRK);memset(fx3_knob,0,sizeof fx3_knob);')
 # Version is a single compile-time string, visible both with and without storage.
-edit('ui_draw.c','flash_ok?"BETA 3 - SAVES ON":"BETA 3 - RAM ONLY"','flash_ok?FG_VERSION " - SAVES ON":FG_VERSION " - RAM ONLY"')
+if 'E7 EMULATOR ONLY' in (src/'ui_draw.c').read_text():
+ edit('ui_draw.c','"E7 EMULATOR ONLY"','FG_VERSION " - SIMULATOR"')
+else:
+ edit('ui_draw.c','flash_ok?"BETA 3 - SAVES ON":"BETA 3 - RAM ONLY"','flash_ok?FG_VERSION " - SAVES ON":FG_VERSION " - RAM ONLY"')
 p=src/'ui_draw.c';p.write_text('#define FG_VERSION "BETA 5"\n'+p.read_text())
 print('Beta 5 FX3, fixed EQ presets, versioned startup')
