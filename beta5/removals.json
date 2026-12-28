@@ -1,0 +1,982 @@
+[
+  [
+    0,
+    64,
+    "ACID PICK"
+  ],
+  [
+    0,
+    68,
+    "AIR RUSH"
+  ],
+  [
+    0,
+    60,
+    "COPPER PICK"
+  ],
+  [
+    0,
+    67,
+    "DUST RISE"
+  ],
+  [
+    0,
+    63,
+    "FILTER DROP"
+  ],
+  [
+    0,
+    69,
+    "FOG SWEEP"
+  ],
+  [
+    0,
+    82,
+    "GHOST SIGNAL"
+  ],
+  [
+    0,
+    58,
+    "HOLLOW PLUCK"
+  ],
+  [
+    0,
+    76,
+    "LASER SNAP"
+  ],
+  [
+    0,
+    57,
+    "MUTED STRING"
+  ],
+  [
+    0,
+    28,
+    "PULSE RUBBER"
+  ],
+  [
+    0,
+    35,
+    "PULSE SNAP"
+  ],
+  [
+    0,
+    59,
+    "PULSE TICK"
+  ],
+  [
+    0,
+    61,
+    "SAW DROPS"
+  ],
+  [
+    0,
+    56,
+    "SINE PIN"
+  ],
+  [
+    0,
+    55,
+    "SOFT PICK"
+  ],
+  [
+    0,
+    2,
+    "SQR BASS"
+  ],
+  [
+    0,
+    71,
+    "STATIC TIDE"
+  ],
+  [
+    0,
+    72,
+    "SUB DROP"
+  ],
+  [
+    0,
+    73,
+    "SUB IMPACT"
+  ],
+  [
+    0,
+    19,
+    "SYN TOM"
+  ],
+  [
+    0,
+    65,
+    "SYNC CHIME"
+  ],
+  [
+    0,
+    66,
+    "SYNC STAB"
+  ],
+  [
+    0,
+    43,
+    "TRI WHISTLE"
+  ],
+  [
+    0,
+    98,
+    "VA AIR SOLO"
+  ],
+  [
+    0,
+    95,
+    "VA DRY TINES"
+  ],
+  [
+    0,
+    97,
+    "VA DUB ALARM"
+  ],
+  [
+    0,
+    96,
+    "VA WOOD PICK"
+  ],
+  [
+    0,
+    52,
+    "VELVET ORGAN"
+  ],
+  [
+    0,
+    70,
+    "WAVE BREAK"
+  ],
+  [
+    0,
+    62,
+    "WIDE PICK"
+  ],
+  [
+    12,
+    39,
+    "ECHO MALLET"
+  ],
+  [
+    12,
+    79,
+    "FM AIR LIFT"
+  ],
+  [
+    12,
+    2,
+    "FM BASS"
+  ],
+  [
+    12,
+    70,
+    "FM CHURCH KE"
+  ],
+  [
+    12,
+    71,
+    "FM CLAVI SNA"
+  ],
+  [
+    12,
+    35,
+    "FM DROPLET"
+  ],
+  [
+    12,
+    67,
+    "FM DRY TINES"
+  ],
+  [
+    12,
+    17,
+    "FM HOLLOW BS"
+  ],
+  [
+    12,
+    78,
+    "FM METAL CLO"
+  ],
+  [
+    12,
+    73,
+    "FM METAL PIN"
+  ],
+  [
+    12,
+    74,
+    "FM MUTE SNAP"
+  ],
+  [
+    12,
+    62,
+    "FM NASAL CUT"
+  ],
+  [
+    12,
+    21,
+    "FM PLASMA"
+  ],
+  [
+    12,
+    77,
+    "FM RADIO DRO"
+  ],
+  [
+    12,
+    61,
+    "FM RING SOLO"
+  ],
+  [
+    12,
+    14,
+    "FM ROUND"
+  ],
+  [
+    12,
+    15,
+    "FM RUBBER"
+  ],
+  [
+    12,
+    53,
+    "FM RUBBER PU"
+  ],
+  [
+    12,
+    63,
+    "FM SLOW BRAS"
+  ],
+  [
+    12,
+    69,
+    "FM SOFT MALL"
+  ],
+  [
+    12,
+    58,
+    "FM SOLO BRAS"
+  ],
+  [
+    12,
+    68,
+    "FM STAGE REE"
+  ],
+  [
+    12,
+    16,
+    "FM STEEL BS"
+  ],
+  [
+    12,
+    52,
+    "FM SUB WEIGH"
+  ],
+  [
+    12,
+    54,
+    "FM SYNC BARK"
+  ],
+  [
+    12,
+    49,
+    "FM THUMP"
+  ],
+  [
+    12,
+    72,
+    "FM WOOD PICK"
+  ],
+  [
+    12,
+    30,
+    "GLASS TINES"
+  ],
+  [
+    12,
+    41,
+    "METAL FALL"
+  ],
+  [
+    12,
+    7,
+    "NYLON PICK"
+  ],
+  [
+    12,
+    46,
+    "PHASE BEACON"
+  ],
+  [
+    12,
+    12,
+    "PICK BASS"
+  ],
+  [
+    12,
+    38,
+    "PIXEL PICK"
+  ],
+  [
+    12,
+    27,
+    "REED ORGAN"
+  ],
+  [
+    12,
+    51,
+    "SILVER PICK"
+  ],
+  [
+    12,
+    32,
+    "SOFT NYLON"
+  ],
+  [
+    12,
+    24,
+    "TINE KEYS"
+  ],
+  [
+    12,
+    23,
+    "VELVET EP"
+  ],
+  [
+    12,
+    33,
+    "WIRE PICK"
+  ],
+  [
+    12,
+    34,
+    "WOOD CLICK"
+  ],
+  [
+    2,
+    46,
+    "CZ AIR LIFT"
+  ],
+  [
+    2,
+    39,
+    "CZ BELL PICK"
+  ],
+  [
+    2,
+    34,
+    "CZ CLAVI SNA"
+  ],
+  [
+    2,
+    30,
+    "CZ DRY TINES"
+  ],
+  [
+    2,
+    43,
+    "CZ DUB ALARM"
+  ],
+  [
+    2,
+    48,
+    "CZ DUST GATE"
+  ],
+  [
+    2,
+    14,
+    "CZ FRET ATTA"
+  ],
+  [
+    2,
+    27,
+    "CZ FROZEN AI"
+  ],
+  [
+    2,
+    19,
+    "CZ GLIDE WIR"
+  ],
+  [
+    2,
+    15,
+    "CZ HOLLOW ST"
+  ],
+  [
+    2,
+    40,
+    "CZ HOLLOW TA"
+  ],
+  [
+    2,
+    16,
+    "CZ LOW MOTOR"
+  ],
+  [
+    2,
+    37,
+    "CZ METAL PIN"
+  ],
+  [
+    2,
+    38,
+    "CZ MUTE SNAP"
+  ],
+  [
+    2,
+    47,
+    "CZ PULSE ORB"
+  ],
+  [
+    2,
+    25,
+    "CZ PWM VELVE"
+  ],
+  [
+    2,
+    44,
+    "CZ RADIO DRO"
+  ],
+  [
+    2,
+    20,
+    "CZ REED SOLO"
+  ],
+  [
+    2,
+    21,
+    "CZ RING SOLO"
+  ],
+  [
+    2,
+    12,
+    "CZ RUBBER PU"
+  ],
+  [
+    2,
+    32,
+    "CZ SOFT MALL"
+  ],
+  [
+    2,
+    31,
+    "CZ STAGE REE"
+  ],
+  [
+    2,
+    41,
+    "CZ STRING TI"
+  ],
+  [
+    2,
+    13,
+    "CZ SYNC BARK"
+  ],
+  [
+    2,
+    28,
+    "CZ WARM SWEL"
+  ],
+  [
+    2,
+    36,
+    "CZ WOOD PICK"
+  ],
+  [
+    2,
+    7,
+    "PD BASS"
+  ],
+  [
+    2,
+    0,
+    "PD BRASS"
+  ],
+  [
+    2,
+    10,
+    "PHASE TINES"
+  ],
+  [
+    2,
+    5,
+    "WIRE"
+  ],
+  [
+    4,
+    9,
+    "KOTO"
+  ],
+  [
+    4,
+    5,
+    "LOFI PIANO"
+  ],
+  [
+    4,
+    28,
+    "PCM BELL PIC"
+  ],
+  [
+    4,
+    19,
+    "PCM DRY TINE"
+  ],
+  [
+    4,
+    15,
+    "PCM RING SOL"
+  ],
+  [
+    4,
+    16,
+    "PCM SLOW BRA"
+  ],
+  [
+    4,
+    21,
+    "PCM SOFT MAL"
+  ],
+  [
+    4,
+    12,
+    "PCM SOLO BRA"
+  ],
+  [
+    4,
+    10,
+    "PCM SUB WEIG"
+  ],
+  [
+    4,
+    25,
+    "PCM WOOD PIC"
+  ],
+  [
+    5,
+    31,
+    "VOX BELL PIC"
+  ],
+  [
+    5,
+    27,
+    "VOX CHURCH K"
+  ],
+  [
+    5,
+    24,
+    "VOX DRY TINE"
+  ],
+  [
+    5,
+    32,
+    "VOX DUB ALAR"
+  ],
+  [
+    5,
+    21,
+    "VOX DUSK CHO"
+  ],
+  [
+    5,
+    11,
+    "VOX FRET ATT"
+  ],
+  [
+    5,
+    22,
+    "VOX FROZEN A"
+  ],
+  [
+    5,
+    15,
+    "VOX GLIDE WI"
+  ],
+  [
+    5,
+    13,
+    "VOX LOW MOTO"
+  ],
+  [
+    5,
+    34,
+    "VOX METAL CL"
+  ],
+  [
+    5,
+    29,
+    "VOX METAL PI"
+  ],
+  [
+    5,
+    30,
+    "VOX MUTE SNA"
+  ],
+  [
+    5,
+    18,
+    "VOX NASAL CU"
+  ],
+  [
+    5,
+    36,
+    "VOX PULSE OR"
+  ],
+  [
+    5,
+    33,
+    "VOX RADIO DR"
+  ],
+  [
+    5,
+    16,
+    "VOX REED SOL"
+  ],
+  [
+    5,
+    17,
+    "VOX RING SOL"
+  ],
+  [
+    5,
+    26,
+    "VOX SOFT MAL"
+  ],
+  [
+    5,
+    14,
+    "VOX SOLO BRA"
+  ],
+  [
+    5,
+    25,
+    "VOX STAGE RE"
+  ],
+  [
+    5,
+    8,
+    "VOX SUB WEIG"
+  ],
+  [
+    5,
+    10,
+    "VOX SYNC BAR"
+  ],
+  [
+    5,
+    23,
+    "VOX WARM SWE"
+  ],
+  [
+    5,
+    28,
+    "VOX WOOD PIC"
+  ],
+  [
+    6,
+    72,
+    "AN CHURCH K"
+  ],
+  [
+    6,
+    73,
+    "AN CLAVI SN"
+  ],
+  [
+    6,
+    68,
+    "AN DUSK CHO"
+  ],
+  [
+    6,
+    62,
+    "AN GLASS MIS"
+  ],
+  [
+    6,
+    76,
+    "AN HOLLOW T"
+  ],
+  [
+    6,
+    79,
+    "AN METAL CL"
+  ],
+  [
+    6,
+    74,
+    "AN METAL PI"
+  ],
+  [
+    6,
+    75,
+    "AN MUTE SNA"
+  ],
+  [
+    6,
+    80,
+    "AN PULSE OR"
+  ],
+  [
+    6,
+    67,
+    "AN PWM VELV"
+  ],
+  [
+    6,
+    59,
+    "AN QUARK CLO"
+  ],
+  [
+    6,
+    61,
+    "AN SCATTER"
+  ],
+  [
+    6,
+    71,
+    "AN STAGE RE"
+  ],
+  [
+    6,
+    77,
+    "AN STRING T"
+  ],
+  [
+    6,
+    69,
+    "AN WARM SWE"
+  ],
+  [
+    6,
+    7,
+    "COLLIDER"
+  ],
+  [
+    6,
+    6,
+    "NEON ARP"
+  ],
+  [
+    6,
+    3,
+    "RING BELL"
+  ],
+  [
+    6,
+    35,
+    "TRI BELL PIC"
+  ],
+  [
+    6,
+    30,
+    "TRI CLAVI SN"
+  ],
+  [
+    6,
+    26,
+    "TRI DRY TINE"
+  ],
+  [
+    6,
+    38,
+    "TRI DUB ALAR"
+  ],
+  [
+    6,
+    23,
+    "TRI DUSK CHO"
+  ],
+  [
+    6,
+    12,
+    "TRI FRET ATT"
+  ],
+  [
+    6,
+    36,
+    "TRI HOLLOW T"
+  ],
+  [
+    6,
+    40,
+    "TRI METAL CL"
+  ],
+  [
+    6,
+    34,
+    "TRI MUTE SNA"
+  ],
+  [
+    6,
+    42,
+    "TRI PULSE OR"
+  ],
+  [
+    6,
+    39,
+    "TRI RADIO DR"
+  ],
+  [
+    6,
+    21,
+    "TRI SLOW BRA"
+  ],
+  [
+    6,
+    28,
+    "TRI SOFT MAL"
+  ],
+  [
+    6,
+    15,
+    "TRI SOLO BRA"
+  ],
+  [
+    6,
+    27,
+    "TRI STAGE RE"
+  ],
+  [
+    6,
+    37,
+    "TRI STRING T"
+  ],
+  [
+    6,
+    11,
+    "TRI SYNC BAR"
+  ],
+  [
+    6,
+    25,
+    "TRI WARM SWE"
+  ],
+  [
+    6,
+    32,
+    "TRI WOOD PIC"
+  ],
+  [
+    6,
+    43,
+    "VA AIR PAD"
+  ],
+  [
+    6,
+    51,
+    "VA CHURCH K"
+  ],
+  [
+    6,
+    52,
+    "VA CLAVI SN"
+  ],
+  [
+    6,
+    44,
+    "VA DARK REED"
+  ],
+  [
+    6,
+    49,
+    "VA DUSK CHO"
+  ],
+  [
+    6,
+    46,
+    "VA GLIDE WI"
+  ],
+  [
+    6,
+    55,
+    "VA HOLLOW T"
+  ],
+  [
+    6,
+    53,
+    "VA METAL PI"
+  ],
+  [
+    6,
+    54,
+    "VA MUTE SNA"
+  ],
+  [
+    6,
+    45,
+    "VA RUBBER P"
+  ],
+  [
+    6,
+    50,
+    "VA STAGE RE"
+  ],
+  [
+    6,
+    56,
+    "VA STRING T"
+  ],
+  [
+    3,
+    0,
+    "PULSE LD"
+  ],
+  [
+    3,
+    6,
+    "TRI BASS"
+  ],
+  [
+    3,
+    3,
+    "WAVE LEAD"
+  ],
+  [
+    11,
+    2,
+    "ARCADE"
+  ],
+  [
+    11,
+    5,
+    "GEIGER"
+  ],
+  [
+    13,
+    0,
+    "CHOP"
+  ],
+  [
+    13,
+    5,
+    "SHORT CHOP"
+  ],
+  [
+    13,
+    19,
+    "SL AIR LIFT"
+  ],
+  [
+    13,
+    13,
+    "SL DETROIT D"
+  ],
+  [
+    13,
+    18,
+    "SL METAL CLO"
+  ],
+  [
+    13,
+    11,
+    "SL NEON 84"
+  ],
+  [
+    13,
+    17,
+    "SL RADIO DRO"
+  ]
+]
