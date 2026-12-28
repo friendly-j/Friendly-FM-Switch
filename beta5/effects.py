@@ -109,6 +109,10 @@ edit('fx.c','(ae_mode[track]?220u:eq?180u:0u)','(eq?180u:0u)+(fx3_on(track)?200u
 edit('fx.c','(t->p[P_ITYPE] || rack_on(track)) ? 64 : 16','(fx3_knob[track][0]?255:(t->p[P_ITYPE] || rack_on(track)) ? 64 : 16)')
 edit('fx.c','t->p[P_DIST] | t->p[P_ITYPE] | rack_on(track)','t->p[P_DIST] | t->p[P_ITYPE] | rack_on(track) | fx3_knob[track][0]')
 edit('fx.c','        if(rack[track].running)memset(&rack[track],0,sizeof(rack_t));','        if(rack[track].running)memset(&rack[track],0,sizeof(rack_t));\n        fx3[track].ready=fx3[track].phase=fx3[track].pos=0;fx3[track].low=fx3[track].peak=fx3[track].gain=0;')
+# Infrequent panned drum-lane path goes through the same XIP trampoline
+# used by track inserts. Keep the rest of the hot mixer in RAM.
+edit('fx.c','static __attribute__((noinline)) AUDIO_RAM void lpan_mix(', 'static __attribute__((noinline)) void lpan_mix(')
+edit('fx.c','        lpan_mix(t, b, d, e, n SM_ARG(sm));','        AUDIO_FAR(lpan_mix)(t, b, d, e, n SM_ARG(sm));')
 # Persistence: add bounded tagged extension after arrangement; old files default to OFF.
 edit('project.c','clean_values[NTRK][4],auto_eq[NTRK];','clean_values[NTRK][4],auto_eq[NTRK],fx3_values[NTRK][4];')
 edit('project.c','if(ae_at+64+sizeof form>PROJ_NAME_AT(f))return 0;','if(ae_at+64+sizeof form+4+sizeof q->fx3_values>PROJ_NAME_AT(f))return 0;\n        memcpy(b+ae_at+64+sizeof form,"FX03",4);memcpy(b+ae_at+68+sizeof form,q->fx3_values,sizeof q->fx3_values);')
