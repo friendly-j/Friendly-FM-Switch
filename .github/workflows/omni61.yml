@@ -2,7 +2,7 @@ name: Friendly Groovebox FM-1 physical beta 6.2 Omni
 on:
   workflow_dispatch:
   push:
-    branches: [codex/fm1-beta6-2-omni]
+    branches: [codex/fm1-beta6-2-omni-fit]
     paths: ['omni61/**', '.github/workflows/omni61.yml']
 permissions:
   contents: read
