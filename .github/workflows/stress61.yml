@@ -85,6 +85,7 @@ jobs:
         working-directory: sillage
         run: |
           python3 ../stress61/apply.py
+          sed 's/^int main(void)/int upstream_main(void)/' tests/ui_test.c > tests/host_ui.inc
           clang -O2 -std=gnu11 -w -DFELUCCA_CDC=0 -DGROOVE_HOST=1 -Itests -Igenerated -Ifirmware/src -Ifirmware/hal ../stress61/test.c -lm -o /tmp/stress61
           /tmp/stress61
       - name: Install Sillage's Linux compiler
