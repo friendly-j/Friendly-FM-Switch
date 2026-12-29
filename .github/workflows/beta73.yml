@@ -1,0 +1,165 @@
+name: Friendly Groovebox FM-1 physical beta 7.3 OMNI Presets
+on:
+  workflow_dispatch:
+  push:
+    branches: [codex/fm1-beta73-omni]
+    paths: ['beta73/**', '.github/workflows/beta73.yml']
+permissions:
+  contents: read
+jobs:
+  verify:
+    strategy:
+      fail-fast: false
+      matrix:
+        board: [fm1]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: lelacnoir-lab/Sillage
+          ref: c8c65afbbe1fd0b159a6b2cebef59c7569a4928b
+          path: sillage
+          persist-credentials: false
+      - name: Apply overlay and exercise the FM-1 panel with simulated storage
+        working-directory: sillage
+        run: |
+          python3 ../groove/apply.py
+          python3 ../six/apply.py
+          python3 ../six/persistent.py
+          python3 ../beta3/bank_guard.py
+          python3 ../beta3/session.py
+          cp -R firmware/src "$RUNNER_TEMP/beta3-src"
+          cp generated/felucca_samples.h "$RUNNER_TEMP/felucca_samples.h"
+          python3 ../beta4/apply.py
+          python3 ../beta5/prune.py
+          python3 ../beta5/effects.py
+          python3 ../beta6/apply.py
+          python3 ../beta6-shortcuts/apply.py
+          mkdir "$RUNNER_TEMP/fg-tests"
+          cp -R ../six/. "$RUNNER_TEMP/fg-tests/"
+          cp ../beta3/autosave_test.h "$RUNNER_TEMP/fg-tests/"
+          cp firmware/src/project.c "$RUNNER_TEMP/project-target.c"
+          python3 ../beta3/extend_tests.py "$RUNNER_TEMP/fg-tests/demo.c"
+          cp ../beta5/browser_test.h "$RUNNER_TEMP/fg-tests/"
+          cp ../beta6/test.h "$RUNNER_TEMP/fg-tests/beta6_test.h"
+          cp ../beta6-shortcuts/test.h "$RUNNER_TEMP/fg-tests/beta61_test.h"
+          python3 - <<'PYTEST'
+          import os
+          from pathlib import Path
+          p=Path(os.environ['RUNNER_TEMP'],'fg-tests','demo.c')
+          s=p.read_text().replace('int main(int argc,char**argv){','#include "browser_test.h"\n#include "beta6_test.h"\n#include "beta61_test.h"\nint main(int argc,char**argv){').replace(' ui_power_on();frame();bank_boot();',' ui_power_on();frame();bank_boot();\n if(argc==3&&!strcmp(argv[2],"beta61")){beta61_shortcuts_test();return 0;}\n if(argc==3&&!strcmp(argv[2],"beta6")){beta6_test();return 0;}\n if(argc==3&&!strcmp(argv[2],"browser")){beta4_browser_test();return 0;}')
+          s=s.replace('assert(trk_keep(0)&&TSEL->step[0].note[0]==90);','assert(!trk_keep(0)&&TSEL->step[0].note[0]==90);')
+          p.write_text(s)
+          p=p.with_name('test.sh');p.write_text(p.read_text().replace('    "$tmp/$board" "$board" autosave','    "$tmp/$board" "$board" beta61\n    "$tmp/$board" "$board" beta6\n    "$tmp/$board" "$board" browser\n    "$tmp/$board" "$board" autosave'))
+          p=p.with_name('browser_test.h');p.write_text(p.read_text().replace('for(unsigned k=0;k<NTRK;k++)','for(unsigned k=0;k<6;k++)'))
+          p=p.with_name('autosave_test.h');s=p.read_text().replace('groove_punch[0][0]=12;','fx3_knob[0][2]=63;groove_punch[0][0]=12;').replace('&&groove_punch[0][0]==12','&&fx3_knob[0][2]==63&&groove_punch[0][0]==12');p.write_text(s)
+          p=p.with_name('e7_test.h');s=p.read_text().replace('ae_mode[k]=1+k%4;', 'for(int j=0;j<4;j++)fx3_knob[k][j]=127;ae_mode[k]=1+k%3;');p.write_text(s)
+          PYTEST
+          cp "$RUNNER_TEMP/felucca_samples.h" generated/felucca_samples.h
+          rm -rf firmware/src
+          cp -R "$RUNNER_TEMP/beta3-src" firmware/src
+          python3 ../beta/apply.py
+          sed -n '/^static int fg_objects_ok(void)/,/^}/p' firmware/src/project.c > /tmp/guard.inc
+          clang -I/tmp -Ifirmware/src -fsanitize=address,undefined ../beta/guard_test.c -o /tmp/guard-test
+          /tmp/guard-test
+          python3 ../beta2/apply.py
+          sed -n '/^static int fg_format_range(/,/^static int fg_objects_ok(/p' firmware/src/project.c | sed '$d' >/tmp/format.inc
+          clang -I/tmp -Ifirmware/hal -fsanitize=address,undefined ../beta2/format_test.c -o /tmp/format-test
+          /tmp/format-test
+          python3 ../beta3/apply.py
+          sed -n '/^static uint8_t st_page/,/^}/p' firmware/src/storage_hw.c > /tmp/program.inc
+          sed -n '/^static const uint32_t fg_pending/p' firmware/src/bank.c > /tmp/marker.inc
+          clang -I/tmp -Ifirmware/hal -Ifirmware/src -fsanitize=address,undefined ../beta3/flash_test.c -o /tmp/flash-test
+          /tmp/flash-test
+          python3 ../beta4/apply.py
+          python3 ../beta5/prune.py
+          python3 ../beta5/effects.py
+          python3 ../beta6/apply.py
+          python3 ../beta6-shortcuts/apply.py
+      - name: Generate and test the clean demo beside the existing stress song
+        working-directory: sillage
+        run: |
+          python3 ../stress61/apply.py
+          python3 ../clean61/apply.py
+          python3 ../omni61/apply.py
+          sed 's/^int main(void)/int upstream_main(void)/' tests/ui_test.c > tests/host_ui.inc
+          clang -O2 -std=gnu11 -w -DFELUCCA_CDC=0 -DGROOVE_HOST=1 -Itests -Igenerated -Ifirmware/src -Ifirmware/hal ../beta7/old.c -lm -o /tmp/old62
+          /tmp/old62 /tmp/old62.raw
+          python3 ../beta7/apply.py
+          python3 ../beta71/apply.py
+          python3 ../beta72/apply.py
+          python3 ../beta73/apply.py
+          mkdir "$RUNNER_TEMP/fg-final-patch"
+          cp ../six/demo.c ../six/test.sh "$RUNNER_TEMP/fg-final-patch/"
+          python3 ../beta3/extend_tests.py "$RUNNER_TEMP/fg-final-patch/demo.c"
+          sed -i '/#include "host.inc"/i static int update_ok=1;static int fg_format_store(void){return 0;}static void fm1_reboot(void){}' "$RUNNER_TEMP/fg-tests/demo.c"
+          sed -i -e 's/267/276/g' -e 's/268/277/g' "$RUNNER_TEMP/fg-tests/browser_test.h"
+          sed -i 's/actual 16-slot/actual 32-slot/' "$RUNNER_TEMP/fg-tests/beta6_test.h"
+          CC=clang bash "$RUNNER_TEMP/fg-tests/test.sh"
+          clang -O2 -std=gnu11 -w -DFELUCCA_CDC=0 -DGROOVE_HOST=1 -Itests -Igenerated -Ifirmware/src -Ifirmware/hal ../beta7/compat.c -lm -o /tmp/clean7
+          /tmp/clean7 /tmp/old62.raw
+          sed -e 's/preset_shown(ENGI_OMNI)==4/preset_shown(ENGI_OMNI)==16/' -e 's/total==264/total==276/' -e 's/total==4)/total==16)/' -e 's/found==15)/found==65535)/' ../beta7/test.c > /tmp/beta73-legacy-test.c
+          clang -O1 -std=gnu11 -w -DFELUCCA_CDC=0 -DGROOVE_HOST=1 -Itests -Igenerated -Ifirmware/src -Ifirmware/hal /tmp/beta73-legacy-test.c -lm -o /tmp/beta7
+          /tmp/beta7
+          for t in retrigger stress; do
+            clang -O1 -std=gnu11 -w -DFELUCCA_CDC=0 -DGROOVE_HOST=1 -Itests -Igenerated -Ifirmware/src -Ifirmware/hal "../beta71/$t.c" -lm -o "/tmp/beta71-$t"
+            "/tmp/beta71-$t"
+          done
+          clang -O1 -std=gnu11 -w -DFELUCCA_CDC=0 -DGROOVE_HOST=1 -Itests -Igenerated -Ifirmware/src -Ifirmware/hal -fsanitize=address,undefined -fno-sanitize-recover=all ../beta72/test.c -lm -o /tmp/beta72
+          /tmp/beta72
+          clang -O1 -std=gnu11 -w -DFELUCCA_CDC=0 -DGROOVE_HOST=1 -Itests -Igenerated -Ifirmware/src -Ifirmware/hal -fsanitize=address,undefined -fno-sanitize-recover=all ../beta73/test.c -lm -o /tmp/beta73
+          /tmp/beta73
+      - name: Install Sillage's Linux compiler
+        working-directory: sillage
+        run: |
+          bash tools/get_toolchain.sh "$RUNNER_TEMP/jieli"
+          echo "JIELI_TOOLCHAIN=$RUNNER_TEMP/jieli/toolchain" >> "$GITHUB_ENV"
+      - name: Compile with upstream memory limits and check the package
+        working-directory: sillage
+        env:
+          TARGET: ${{ matrix.board }}
+        run: |
+          export AC79_SDK="$PWD/sdk" FELUCCA_ICONS=0
+          if [[ "$TARGET" == smk37 ]]; then
+            sed "s/'--board','fm1'/'--board','smk37','--model','pro'/" recompiler-fm1.sh > build-pro.sh
+            bash build-pro.sh
+          else
+            bash recompiler-fm1.sh
+          fi
+          python3 - <<'PY'
+          import os,sys,hashlib
+          from pathlib import Path
+          sys.path.insert(0,'tools')
+          import fm1_install as f
+          board=os.environ['TARGET']
+          name,identity={'fm1':('felucca','FM-1_946391'),'smk37':('skiff-smk37','SMK-37 Pro_700')}[board]
+          data=Path('build',name+'.fwsc').read_bytes()
+          assert f.product_of(data)==identity
+          assert f.files_ok(f.logical_image(data))
+          out=Path('candidate')
+          out.mkdir()
+          prefix='Friendly-Groovebox-FM1-Beta7.3-OMNI'
+          target=out/(prefix+'.fwsc')
+          app=out/(prefix+'-app.bin')
+          app.write_bytes(Path('build/felucca.bin').read_bytes())
+          target.write_bytes(data)
+          (out/'SHA256SUMS').write_text(hashlib.sha256(data).hexdigest()+'  '+target.name+'\n'+hashlib.sha256(app.read_bytes()).hexdigest()+'  '+app.name+'\n')
+          print(identity,'package checks passed. Physical beta; hardware verification pending.')
+          PY
+          cp -r LICENSE LICENSES LICENSING.md ../beta73/README.md candidate/
+          cp ../beta72/README.md candidate/BETA72-HOLD.md
+          cp ../clean61/README.md candidate/CLEAN-DEMO.md
+          cp ../beta7/waves.json candidate/OMNI-WAVE-CREDITS.json
+          cp ../six/backup.py ../six/songs.py candidate/
+          cp --parents assets/*/ATTRIBUTION.* candidate/
+          cp ../beta7/remove-acoustic.py candidate/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Friendly-Groovebox-FM1-Beta7.3-OMNI
+          path: sillage/candidate/
+          if-no-files-found: error
+          retention-days: 60
