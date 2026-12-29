@@ -91,6 +91,10 @@ jobs:
           /tmp/old62 /tmp/old62.raw
           python3 ../beta7/apply.py
           python3 ../beta71/apply.py
+          mkdir "$RUNNER_TEMP/fg-final-patch"
+          cp ../six/demo.c ../six/test.sh "$RUNNER_TEMP/fg-final-patch/"
+          python3 ../beta3/extend_tests.py "$RUNNER_TEMP/fg-final-patch/demo.c"
+          sed -i '/#include "host.inc"/i static int update_ok=1;static int fg_format_store(void){return 0;}static void fm1_reboot(void){}' "$RUNNER_TEMP/fg-tests/demo.c"
           sed -i -e 's/267/264/g' -e 's/268/265/g' "$RUNNER_TEMP/fg-tests/browser_test.h"
           sed -i 's/actual 16-slot/actual 32-slot/' "$RUNNER_TEMP/fg-tests/beta6_test.h"
           CC=clang bash "$RUNNER_TEMP/fg-tests/test.sh"
