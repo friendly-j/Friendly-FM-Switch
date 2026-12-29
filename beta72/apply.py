@@ -140,3 +140,14 @@ edit('seq.c','static __attribute__((noinline)) void events_block(uint32_t n)', '
     }
 }
 static __attribute__((noinline)) void events_block(uint32_t n)''')
+# Enabling HOLD while a key is already physically down should also latch it on release,
+# subject to the same SOLO/ALL limit. Keep normal key-off if the limit is already met.
+edit('seq.c','    if (kb_trk[k] == song.sel && !song.grid && kb_pedal() && kb_chn[k]) {','''    unsigned count=0;
+    if(t->p[P_AHOLD]&&!song.grid&&kb_trk[k]==song.sel&&kb_chn[k]){
+        for(unsigned j=0;j<KB_N;j++)count+=kb_ped[j]&&kb_trk[j]==song.sel;
+        if(count<(t->p[P_AORDER]?8u:1u)){
+            kb_ped[k]=1;kb_ped_trk=(uint8_t)(song.sel+1u);fg_key_mode=(uint8_t)t->p[P_AORDER];return;
+        }
+    }
+    if (kb_trk[k] == song.sel && !song.grid && kb_pedal() && kb_chn[k]) {''')
+edit('voice.c','&& !ENGINES[t->engine]->oneshot && !ENGINES[t->engine]->sampled)','&& !ENGINES[t->engine]->oneshot)')
