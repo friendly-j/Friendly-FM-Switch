@@ -19,7 +19,7 @@ edit('menu_items.c','{"OFF", "1 BAR", "2 BARS"}','{"KEY", "INSTANT", "COUNT-IN"}
 edit('menu_items.c','case MI_CLICK: case MI_CLKLVL: case MI_COUNTIN: return rp_get(row - MI_CLICK);','case MI_CLICK: case MI_CLKLVL: return rp_get(row - MI_CLICK);\n    case MI_COUNTIN: return fg_rec_start;')
 edit('menu_items.c','case MI_CLICK: case MI_CLKLVL: case MI_COUNTIN: rp_put(row - MI_CLICK, v); break;','case MI_CLICK: case MI_CLKLVL: rp_put(row - MI_CLICK, v); break;\n    case MI_COUNTIN: fg_rec_start=(uint8_t)(v%3u); rp_apply(); break;')
 edit('settings_persist.c','    sks_t *s = (sks_t *)b;\n    persist_t p;','    sks_t *s = (sks_t *)b;\n    persist_t p;\n    fg_rec_start=FG_REC_KEY;')
-edit('settings_persist.c','        groove_favs=0;','        groove_favs=0;\n        if(s->room[2]>=0xA0u&&s->room[2]<=0xA2u)fg_rec_start=s->room[2]-0xA0u;')
+edit('settings_persist.c','        groove_advanced=s->room[1]&1u;','        groove_advanced=s->room[1]&1u;\n        if(s->room[2]>=0xA0u&&s->room[2]<=0xA2u)fg_rec_start=s->room[2]-0xA0u;')
 edit('settings_persist.c','    s->room[1]=groove_advanced|(groove_favs<<1);','    s->room[1]=groove_advanced|(groove_favs<<1);\n    s->room[2]=(uint8_t)(0xA0u+fg_rec_start);')
 # Key start happens in the audio event path (panel or MIDI), so the
 # triggering notes are kept through the first tick, exactly as count-in
