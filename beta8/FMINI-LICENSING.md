@@ -1,0 +1,4 @@
+# FMini-1 attribution
+The MINI DSP, filter tables and selected factory patch parameters are adapted from Guilherme Ruppert's FMini-1, a fork of Felucca (Leo Kuroshita, Hügelton Instruments). GPL-3.0-only. Source: https://github.com/ruppert/fmini-1/tree/20719a9e32fc712a13d0836515575735104499a0 (v2.6.9).
+Original paths: firmware/src/eng_fmini.c, firmware/src/eng_fmini_filter.h, firmware/src/eng_fmini_presets.h. The original filter calibration credits the CA-72 project's measurements; FMini-1's own integer DSP is retained. The filter and oscillator code is adapted to the Friendly Groovebox interface, fixed selected patches, storage, modulation and existing effects. See the original project for its upstream credits and full licensing.
+Distributed under GPL-3.0-only with the corresponding firmware source and build overlays. The base firmware's LICENSE and LICENSES apply.
