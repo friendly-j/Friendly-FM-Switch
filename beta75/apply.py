@@ -60,7 +60,7 @@ static __attribute__((noinline)) void fg_voice_pan_render(track_t *t,voice_t *v,
 {
     int32_t vb[CTL],pan=fg_note_pan(t,v),w=pan<0?-pan:pan;
     int32_t *sd=pan>0?SPREAD_BUF(t):LPAN_BUF(t);
-    spread_clear(vb);
+    AUDIO_FAR(spread_clear)(vb);
     if(t->engine==ENGI_SAMPLE && v->s[4]>=0x8000)smx_render(t,v,(uint32_t)(t-trk),vb,n,m);
     else ENGINES[t->engine]->render(t,v,vb,n,m);
     for(unsigned i=0;i<n;i++){
