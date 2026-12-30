@@ -169,3 +169,47 @@ edit('chain_simple.c','''        if(pat_read(id,bk_rec)){ui_message("PATTERN REA
         ui_message("SHARED PATTERN");return 0;
     }
     return 1;''')
+# Full-cell ties sustain *every* preceding note. If the held set has changed
+# (e.g. fingers lifted one at a time), use per-note ties for only live pitches.
+edit('seq.c','''    if(rec_poly(t) && s->time!=ST_TIE && (s->n||s->hit)){
+        unsigned ti=trk_index(t);''','''    unsigned different=0;
+    if(rec_poly(t)){
+        const step_t *prior=&t->step[t->rh_start];
+        different=prior->n!=t->rh_n||prior->hit;
+        for(unsigned j=0;j<prior->n&&!different;j++){
+            unsigned a=0;
+            while(a<t->rh_n&&t->rh_note[a]!=prior->note[j])a++;
+            different=a==t->rh_n;
+        }
+    }
+    if(rec_poly(t) && (different||(s->time!=ST_TIE&&(s->n||s->hit)))){
+        unsigned ti=trk_index(t);
+''')
+# A simultaneous OCT chord is never an action-confirmation keypress.
+edit('ui_input.c','''        oct_pair.chord=1;oct_pair.valid=0;oct_pair.kind=OCT_NONE;oct_pair.pending=0;
+        return pressed;''','''        oct_pair.chord=1;oct_pair.valid=0;oct_pair.kind=OCT_NONE;oct_pair.pending=0;
+        return pressed&~mask;''')
+# Mixer and normal global/track/edit pages also reset their actual settings.
+edit('ui_input.c','p->fam==FAM_GLO||\n       p->graph','p->fam==FAM_GLO||p->graph==GR_TRK||\n       p->graph')
+edit('upreset.c','''    }else if(p->fam!=FAM_FX){
+        // Only actual editable parameters''','''    }else if(p->graph==GR_TRK){
+        static const uint8_t ids[]={P_LEVEL,P_PAN,P_REV,P_DLY};
+        for(unsigned j=0;j<4;j++){
+            unsigned id=ids[j];
+            t->p[id]=motion_base[k][id]=j<2?TP[id].def:base[id];
+        }
+    }else if(p->fam!=FAM_FX){
+        // Only actual editable parameters''')
+# Do not claim a reset on a dedicated editor with no parameter descriptors.
+edit('upreset.c','''        for(unsigned j=0;j<4;j++){
+            int16_t *v=0;const param_desc_t *d=page_desc(p,j,&v);''','''        unsigned changed=0;
+        for(unsigned j=0;j<4;j++){
+            int16_t *v=0;const param_desc_t *d=page_desc(p,j,&v);''')
+edit('upreset.c','''            if(!d||!v)continue;
+            uintptr_t''','''            if(!d||!v)continue;
+            changed=1;
+            uintptr_t''')
+edit('upreset.c','''        if(p->graph==GR_LANES)groove_punch[k][page_lane()]=0;
+        if(p->fam==FAM_ARP)''','''        if(p->graph==GR_LANES)groove_punch[k][page_lane()]=0;
+        if(!changed){motion_unguard(f);ui_message("NO PAGE SETTINGS");return;}
+        if(p->fam==FAM_ARP)''')

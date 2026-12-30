@@ -34,6 +34,12 @@ int main(void){
  for(unsigned k=0;k<NPART;k++){note(trk[k].step,60+k);trk[k].p[P_SLEN]=32;trk[k].p[P_LEVEL]=100+k;}
  track_clear_project();printf("clear result %s\n",ui.msg);for(unsigned k=0;k<NPART;k++){assert(seq_is_empty(trk+k));assert(trk[k].p[P_SLEN]==32);assert(trk[k].p[P_LEVEL]==100+k);}
  puts("PASS all tracks clear without resetting levels or lengths");
+ // A held subset of a recorded chord must not keep released pitches alive.
+ track_select(0);t=TSEL;t->p[P_SLEN]=64;t->p[P_DIR]=DIR_FWD;t->p[P_VOICE]=V_POLY;t->p[P_AMODE]=0;
+ track_defaults_steps(t);note(t->step,60);t->step[0].n=3;t->step[0].note[1]=64;t->step[0].note[2]=67;
+ t->rh_n=1;t->rh_note[0]=67;t->rh_start=0;t->rh_ties=0;rec_mix[0]=0;song.rec=1;
+ rec_hold(t,1,64);assert(t->step[1].n==1&&t->step[1].note[0]==67&&step_ties(t->step+1)==1);
+ song.rec=0;t->rh_n=0;puts("PASS partial chord release only ties the still-held pitch");
  flash_ok=1;fg_reset_storage();assert(formats==1&&reboots==1);update_ok=0;fg_reset_storage();assert(formats==1);puts("PASS factory reset available with saves enabled, unknown flash rejected");
  return 0;
 }
