@@ -178,3 +178,22 @@ edit('fm6_core.c','fm6_sin(phase + s)','fm6_sin((uint32_t)phase + (uint32_t)s)')
 # LOFI can produce intentionally DC-corrected pulses wider than signed Q15.
 # Keep the filter's product exact via high/low decomposition, no 64-bit multiply.
 edit('eng_lofi.c','lp += mulq15(held - lp, lpk);','int32_t d=held-lp;\n        lp += (d>>15)*lpk + (((d&32767)*lpk)>>15);')
+# Locked performance/settings layers used to close on the initial LFO edge.
+# Defer that edge until a short release; the long mode gesture must retain them.
+edit('ui_input.c','    static uint8_t mode_pending;\n    if(pressed&mode_bit){mode_since=fm1_ms;mode_pending=1;}','''    static uint8_t mode_pending,mode_layer_press;
+    if(pressed&mode_bit){
+        mode_since=fm1_ms;mode_pending=1;
+        if(ui.lock&&fm1_in.buttons==mode_bit){mode_layer_press=1;pressed&=~mode_bit;}
+    }
+    if(mode_layer_press&&!(fm1_in.buttons&mode_bit)){
+        if(mode_pending)pressed|=mode_bit;
+        mode_layer_press=0;
+    }''')
+edit('ui_input.c','        mode_pending=0;ui.pg_down &= (uint16_t)~mode_bit;','        mode_pending=mode_layer_press=0;ui.pg_down &= (uint16_t)~mode_bit;')
+# Preserve the current PRO-only menu tab while toggling, not a blank tab strip.
+edit('ui_menu.c','static uint32_t groove_tabs(void){return groove_advanced?MTAB_COUNT:MTAB_SYSTEM;}','static uint32_t groove_tabs(void){unsigned t=MI_TAB[ui.menu_sel%MI_COUNT];return groove_advanced?MTAB_COUNT:t>=MTAB_SYSTEM?t+1u:MTAB_SYSTEM;}')
+# Also retire the already-hidden legacy Wavetable OMNI PURE alias without
+# changing the old Wavetable stored ID range or the WAVETABLE sound engine.
+sub('eng_wavetable.c',r' \{"OMNI PURE"[^\n]*\n','')
+edit('eng_wavetable.c','static const engine_t ENG_WAVETABLE={','static const uint8_t WT_PRESETS_MAP[]={0,1,2,3,4,5,6,7,255};\nstatic const engine_t ENG_WAVETABLE={')
+edit('eng_wavetable.c','.presets=WT_PRESETS,.npresets=NELEM(WT_PRESETS),','.presets=WT_PRESETS,.npresets=9,.preset_map=WT_PRESETS_MAP,.preset_first=0,')

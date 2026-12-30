@@ -14,6 +14,7 @@ int main(void){
  for(unsigned j=0;j<NPAGES;j++)assert(strcmp(PAGES[j].title,"FX 3"));
  unsigned old=groove_advanced;held(B_LFO,1600);assert(groove_advanced!=old);
  held(B_HOME,900);assert(ui.menu);old=groove_advanced;held(B_LFO,1600);assert(ui.menu&&groove_advanced!=old);press(B_HOME);go_home();frame();
+ old=groove_advanced;shift_lock(B_GLO);assert(ui.lock==LAYER_GLO);held(B_LFO,1600);assert(ui.lock==LAYER_GLO&&groove_advanced!=old);held(B_LFO,1600);assert(ui.lock==LAYER_GLO&&groove_advanced==old);press(B_HOME);go_home();frame();
  held(B_REC,1600);assert(ui.lock==LAYER_REC&&rec_grid_page);assert(!song.rec);
  turn(EN_K1,1);assert(rec_prefs_for(song.sel)&15);turn(EN_K3,1);assert(fg_rec_start==FG_REC_INSTANT);
  press(B_REC);assert(!ui.lock);puts("PASS long REC settings without arming, LFO mode switches in MENU");
