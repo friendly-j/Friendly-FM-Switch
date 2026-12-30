@@ -59,7 +59,7 @@ jobs:
       - name: Verify recording, HOLD, all MINI presets, regression stress and sample imports
         working-directory: sillage
         run: |
-          for t in ../beta93/test ../beta92/test ../beta92/clear-stress ../beta92/custom ../beta91/test ../beta9/test ../beta9/prior ../beta8/test; do
+          for t in ../beta93/test ../beta93/sweep ../beta92/test ../beta92/clear-stress ../beta92/custom ../beta91/test ../beta9/test ../beta9/prior ../beta8/test; do
             clang -O1 -std=gnu11 -w -DFELUCCA_CDC=0 -DGROOVE_HOST=1 -Itests -Igenerated -Ifirmware/src -Ifirmware/hal -fsanitize=address,undefined -fno-sanitize-recover=all "$t.c" -lm -o /tmp/fgtest
             /tmp/fgtest
           done

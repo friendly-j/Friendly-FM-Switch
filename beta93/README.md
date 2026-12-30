@@ -9,3 +9,4 @@ FM-1 only. Based on Beta 9.2. Back up existing projects/settings before updating
 - Piano SAMPLE longer phase-matched sustain loops and seam correction; original ordinary unheld playback retained.
 - HOME OCT pair displays a warning at 0.5s and at 2s. Release before 2s clears visible steps, release between 2s and 4s clears track; reaching 4s enters update without clearing the track.
 - Core 2 diagnostic distinguishes mailbox failure versus timeout. Safe one-core fallback retained. Actual hardware pop cause is not established; test physical unit.
+- Broad factory-preset sweep exposed inherited FM6 feedback phase signed overflow and LOFI pulse-filter multiplication overflow. Both now use defined modular/exact fixed-point arithmetic; audio rate remains unchanged.

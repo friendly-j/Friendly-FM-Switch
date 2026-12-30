@@ -134,7 +134,7 @@ edit('eng_sample.c','    int32_t sample=v->s[0];\n    if (pos > z->le','''    in
     int32_t correction=(int32_t)v->ph[2];
     if(correction==(int32_t)0x80000000u)correction=v->s[3]-sample;
     if(correction){
-        sample+=correction;
+        sample=clamp(sample+correction,-32768,32767);
         correction-=(correction>>4)+(correction>0);
     }
     v->ph[2]=(uint32_t)correction;
@@ -173,3 +173,8 @@ edit('project.c','h=as_mix(h,ae_mode,sizeof ae_mode);','h=as_mix(h,ae_mode,sizeo
 edit('project.c','memset(ae_mode,0,NTRK);','memset(ae_mode,0,NTRK);memset(fg_arp_sync,0,sizeof fg_arp_sync);')
 # Keep the original restore-on-release behaviour for the medium chord; warning precedes it.
 edit('ui_input.c','static void edit_param(uint32_t slot, int32_t steps)\n{','static void autosave_soon(void);\nstatic void edit_param(uint32_t slot, int32_t steps)\n{')
+# FM6 feedback phase is modular; signed overflow is undefined and can be miscompiled.
+edit('fm6_core.c','fm6_sin(phase + s)','fm6_sin((uint32_t)phase + (uint32_t)s)')
+# LOFI can produce intentionally DC-corrected pulses wider than signed Q15.
+# Keep the filter's product exact via high/low decomposition, no 64-bit multiply.
+edit('eng_lofi.c','lp += mulq15(held - lp, lpk);','int32_t d=held-lp;\n        lp += (d>>15)*lpk + (((d&32767)*lpk)>>15);')
