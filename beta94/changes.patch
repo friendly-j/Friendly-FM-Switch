@@ -1,0 +1,560 @@
+--- a/firmware/hal/fm1_cpu1.h
++++ b/firmware/hal/fm1_cpu1.h
+@@ -63,7 +63,7 @@
+      * (core 0's is at 0x1EEF0D0) over both its stacks less the lowest 256 bytes, and EMU_CON bit 2
+      * and bits 16..20 off, bit 3 (the stack limit) on */
+     uint32_t lo = (uint32_t)(uintptr_t)_c1_ustack + 256u, hi = (uint32_t)(uintptr_t)_c1_sstack_top - 1u;
+-    uint32_t done, last_bad = 0xFFFFFFFFu;
++    uint32_t done;
+     *(volatile uint32_t *)0x1EEF2D8u = hi;
+     *(volatile uint32_t *)0x1EEF2DCu = lo;
+     *(volatile uint32_t *)0x1EEF2E0u = hi;
+@@ -74,31 +74,31 @@
+     fm1_c1_mb.alive = 1;
+     FM1_C1_SYNC();
+     for (;;) {
+-        uint32_t j = fm1_c1_mb.job;
++        uint32_t j=fm1_c1_mb.job;
+         FM1_C1_SYNC();
+-        if (j == done)
+-            continue;
+-        if (j == done + 1u) {
+-            void (*fn)(uint32_t) = fm1_c1_mb.fn;
+-            uint32_t arg = fm1_c1_mb.arg;
+-            if (fn && fm1_c1_mb.check == FM1_C1_CHECK(fn, arg, j)) {
+-                fn(arg);                        /* the work itself runs from the flash */
+-                done = j;
+-                FM1_C1_SYNC();
+-                fm1_c1_mb.done = j;
+-                FM1_C1_SYNC();
+-                continue;
++        if(j==done)continue;
++        void (*fn)(uint32_t)=0;
++        uint32_t arg=0,valid=0;
++        for(unsigned retry=0;retry<8;retry++){
++            j=fm1_c1_mb.job;FM1_C1_SYNC();
++            if(j==done){valid=2;break;}
++            fn=fm1_c1_mb.fn;arg=fm1_c1_mb.arg;
++            uint32_t check=fm1_c1_mb.check;
++            FM1_C1_SYNC();
++            if(j==done+1u&&fn&&check==FM1_C1_CHECK(fn,arg,j)&&
++               j==fm1_c1_mb.job&&fn==fm1_c1_mb.fn&&arg==fm1_c1_mb.arg&&check==fm1_c1_mb.check){
++                valid=1;break;
+             }
+-            fm1_c1_mb.bad_fn = (uint32_t)(uintptr_t)fn;
+-        }
+-        if (j != last_bad) {                    /* each wrong value once (it stays until core 0 holds it) */
+-            last_bad = j;
+-            fm1_c1_mb.bad_job = j;
+-            fm1_c1_mb.bad_done = done;
+-            FM1_C1_SYNC();
+-            fm1_c1_mb.bad++;
+-            FM1_C1_SYNC();
+-        }
++        }
++        if(valid==2)continue;
++        if(valid==1){
++            fn(arg);
++            done=j;FM1_C1_SYNC();fm1_c1_mb.done=j;FM1_C1_SYNC();continue;
++        }
++        fm1_c1_mb.bad_fn=(uint32_t)(uintptr_t)fn;
++        fm1_c1_mb.bad_job=j;fm1_c1_mb.bad_done=done;
++        FM1_C1_SYNC();fm1_c1_mb.bad++;FM1_C1_SYNC();
++        for(;;)FM1_C1_SYNC(); /* rejected job must NEVER run after reporting failure */
+     }
+ }
+ 
+@@ -169,12 +169,14 @@
+     uint32_t t0 = FM1_C1_T4;
+     for (;;) {
+         FM1_C1_SYNC();
+-        if (fm1_c1_mb.bad) {                    /* a unit that cannot run it: one core */
++        if (fm1_c1_mb.bad) {
++            FM1_C1_SYNC();if(!fm1_c1_mb.bad)continue;                    /* a unit that cannot run it: one core */
+             fm1_cpu1_hold();
+             fm1_c1_gave_up = 1;
+             return -1;
+         }
+         if (fm1_c1_mb.done == fm1_c1_mb.job) {
++            FM1_C1_SYNC();if(fm1_c1_mb.done!=fm1_c1_mb.job)continue;
+             if (FM1_C1_T4 - t0 > fm1_c1_wait_max)
+                 fm1_c1_wait_max = FM1_C1_T4 - t0;
+             return 0;
+@@ -183,7 +185,7 @@
+                                                  * (it faulted, or stalled): one glitch, then one core */
+             fm1_cpu1_hold();
+             fm1_c1_gave_up = 2;
+-            return -1;
++            return -2;
+         }
+     }
+ }
+--- a/firmware/src/eng_omni.c
++++ b/firmware/src/eng_omni.c
+@@ -14,7 +14,7 @@
+     return p[P_ATK]!=0||p[P_DEC]!=60||p[P_SUS]!=127||p[P_REL]!=110;
+ }
+ static void om_note_on(track_t*t,voice_t*v){
+-    (void)t;v->s[6]=v->env_out?v->s[5]:0;v->s[5]=0;
++    v->s[7]=clamp(t->p[P_E0],0,3);v->s[6]=v->env_out?v->s[5]:0;v->s[5]=0;
+     v->s[0]=om_custom_env(t->p)?1:0;v->s[1]=v->s[0]&&t->p[P_ATK]?0:1<<24;v->s[2]=v->s[3]=v->s[4]=0;
+     unsigned n=v->note, i=clamp(((int)n-42)/5,0,12);
+     v->ph[1]=(uint32_t)(((i&1)?27*i:14*i)*11930465u)+0x58E38E39u;
+@@ -31,6 +31,7 @@
+     int32_t old_e=e;
+     int32_t eq=e>>9, gain1=0,gain2=0,mod=0,c=0;
+     int32_t vel=v->vel*258,carry=v->s[6];
++    if((unsigned)v->s[7]!=type){carry=v->s[5];y1=y2=0;v->s[7]=type;}
+     unsigned si=clamp(((int)note-42)/5,0,12);
+     if(harp){
+         int32_t v1=type==2?0:p[P_E1]*258,v2=type==2?32767:p[P_E2]*258;
+--- a/firmware/src/fx.c
++++ b/firmware/src/fx.c
+@@ -219,7 +219,7 @@
+ /* MENU > USB LEVEL FIXED (for #42: record over USB with the speaker turned down): the mix goes to master_out at the
+  * full MASTER level, USB audio takes that (audio.c uac_tap), and only then does MASTER scale what the DAC gets
+  * (usb_fixed_dac). MASTER (0, the default): MASTER before master_out, as always (USB follows the knob) */
+-static volatile uint8_t fx_usb_fixed;
++static volatile uint8_t fx_usb_fixed,fg_usb_level; /* 0 MASTER, 1 FIXED, 2..7 independent gain */
+ #define MASTER_FULL 4096                /* main.c: the MASTER knob's top, Q12 */
+ /* the MASTER pot (ADC 0..1023, smoothed in main.c) to its level, square law: 0 .. 4088 (Q12) */
+ static inline uint32_t master_of_pot(uint32_t k10) { return (k10 * k10) >> 8; }
+@@ -1437,8 +1437,8 @@
+             SM(e)[i] += mulq15(xs, de);
+         if (r)
+             SM(v)[i] += rev_track_send(t, mulq15(xs, r));
+-        SM(l)[i] += ((x - yl) * gl + 2048) >> 12;
+-        SM(r)[i] += ((x - yr) * gr + 2048) >> 12;
++        SM(l)[i] += (( (x-yl)>>2)*gl + ((((x-yl)&3)*gl)>>2)+512)>>10;
++        SM(r)[i] += (( (x-yr)>>2)*gr + ((((x-yr)&3)*gr)>>2)+512)>>10;
+     }
+     t->peak = pk;
+ }
+@@ -1829,8 +1829,9 @@
+                 AUDIO_FAR(mix_part)(&trk[i], n, &mx[0]);
+         if (m) {
+             const mixsum_t *sm = &mx[1];
+-            if (C1_WAIT())                              /* it stopped answering (held from now on): its tracks here */
+-                AUDIO_FAR(c1_parts)(m | n << 8);
++            int wait=C1_WAIT();
++            if(wait==-1)AUDIO_FAR(c1_parts)(m | n << 8); /* rejected before execution */
++            else if(wait)memset(&mx[1],0,sizeof mx[1]); /* timed out: never render possibly advanced voices twice */
+             for (i = 0; i < n; i++) {
+                 mix_l[i] += sm->l[i];
+                 mix_r[i] += sm->r[i];
+--- a/firmware/src/menu_items.c
++++ b/firmware/src/menu_items.c
+@@ -188,7 +188,7 @@
+ /* a row's value as 0..menu_n(row) - 1 in the order the menu steps it (LEDS: OFF DIM LO DIM HI INV, LEDS_MENU) */
+ static uint32_t menu_n(uint32_t row)
+ {
+-    return row == MI_COLOR ? SILLAGE_PALETTES + (uint32_t)cpal_stored() :
++    return row == MI_USB ? 8u : row == MI_COLOR ? SILLAGE_PALETTES + (uint32_t)cpal_stored() :
+            row == MI_LOWCUT || row == MI_RETURN || (row >= MI_CLICK && row <= MI_COUNTIN) ? 3u :
+            row == MI_HOLD ? 4u : row == MI_LEDS ? LEDS_COUNT : row == MI_SCROFF ? NELEM(SCROFF_N) :
+            row == MI_CLOCK ? NELEM(N_CLOCK) : row == MI_TUNE ? 101u : row == MI_CPU ? 1u + FELUCCA_CPU2 :
+@@ -203,6 +203,7 @@
+ {
+     const menu_flag_t *f = menu_flag(row);
+     uint32_t i = 0;
++    if(row==MI_USB)return (ui_prefs&PREF_USB_FIXED)?(fg_usb_level>=2&&fg_usb_level<8?fg_usb_level:1u):0u;
+     if (f)
+         return ((ui_prefs | (uint32_t)ui_rec_prefs << 8 | (uint32_t)MIDI_BYTE << 16) & f->bit) != 0;
+     switch (row) {
+@@ -241,6 +242,7 @@
+ static const char *menu_vname(uint32_t row, uint32_t v)
+ {
+     const menu_flag_t *f = menu_flag(row);
++    if(row==MI_USB)return ((const char*const[]){"MASTER","FIXED","-3 dB","-6 dB","-9 dB","-12 dB","-18 dB","-24 dB"})[v%8];
+     if (f)
+         return f->name[v & 1u];
+     switch (row) {
+@@ -320,6 +322,10 @@
+ static void menu_put(uint32_t row, uint32_t v)
+ {
+     const menu_flag_t *f = menu_flag(row);
++    if(row==MI_USB){
++        fg_usb_level=v%8;fx_usb_fixed=v!=0;
++        ui_prefs=(uint8_t)(v?ui_prefs|PREF_USB_FIXED:ui_prefs&~PREF_USB_FIXED);return;
++    }
+     if (f) {
+         if (f->bit & PREF_MIDI)                        /* ((2.2) the ISR reads it at its next block) */
+             MIDI_BYTE = (uint8_t)(v ? MIDI_BYTE | f->bit >> 16 : MIDI_BYTE & ~(f->bit >> 16));
+@@ -383,7 +389,7 @@
+     uint32_t i;
+     menu_put(MI_COLOR, UI_SKIFF_INDEX);
+     ui_prefs = 0;
+-    fx_usb_fixed = 0;
++    fx_usb_fixed = fg_usb_level = 0;
+     ui_rec_prefs &= (uint8_t)~(PREF_SCALE_LEDS >> 8);
+     menu_put(MI_CLICK, 0);
+     menu_put(MI_CLKLVL, 1);
+--- a/firmware/src/perform.c
++++ b/firmware/src/perform.c
+@@ -277,10 +277,12 @@
+     uint32_t q, k, ph0, bnd, quant, qm, span = 0, until = 0;
+     int32_t m;
+     pf.off = 0;
+-    if (!held && !pf.busy && !(perf_k[0] | perf_k[1] | perf_k[2])) {   /* idle: the clock only */
++    const uint32_t effects=(1u<<PF_M1)-1u;
++    pf.mute=(uint8_t)(held>>PF_M1);
++    if (!(held&effects) && !(pf.act&effects) && !pf.busy && !(perf_k[0] | perf_k[1] | perf_k[2])) {   /* idle: the clock only */
+         pf.ph += n;
+         pf.sync &= 2u;
+-        perf_act = 0;
++        pf.act=pf.act0=held;perf_act=held;
+         return 0;
+     }
+     pf.P = AUDIO_FAR(beat_samples)() >> 2;            /* (Skiff: this code in RAM, those calls to XIP: AUDIO_FAR) */
+@@ -358,7 +360,7 @@
+     uint32_t i;
+     int32_t g = pf.mg[k], t = ((pf.act >> (PF_M1 + k)) & 1u) || trk[k].p[P_MUTE] ? 0 : 32768;
+     for (i = 0; i < n; i++) {
+-        g += clamp(t - g, -SL_SLOPE, SL_SLOPE);
++        g += clamp(t - g, -150, 150);
+         b[i] = mulq16(b[i], (uint32_t)g << 1);
+     }
+     pf.mg[k] = g;
+@@ -812,7 +814,7 @@
+     }
+     if (((pf.act >> PF_GATE) & 1u) || pf.gg != 32768)
+         perf_gate(bl, br, n);
+-    pf.busy = pf.act || pf.mode != BM_NONE || pf.w || pf.la || pf.ha || pf.cw || pf.td || pf.mute || perf_k[0] ||
++    pf.busy = (pf.act&((1u<<PF_M1)-1u)) || pf.mode != BM_NONE || pf.w || pf.la || pf.ha || pf.cw || pf.td || perf_k[0] ||
+               perf_k[1] || perf_k[2] || pf.gg != 32768 || pf.dd || pf.dfb;
+ }
+ 
+--- a/firmware/src/project.c
++++ b/firmware/src/project.c
+@@ -1462,7 +1462,7 @@
+ static void project_clean(void);
+ static int clone_patterns(project_t *);
+ static void clone_attach(project_t *);
+-static int project_save_as(uint32_t slot, const char *name)
++static int project_save_impl(uint32_t slot, const char *name)
+ {
+     if(slot>=3)return 1;
+     project_t *p = &proj_scratch;
+@@ -1509,6 +1509,12 @@
+     project_clean();
+     ui_message("SAVED UNTIL POWER OFF");
+     return 0;
++}
++static int project_save_as(uint32_t slot,const char *name){
++    fg_save_status=1;ui_message("SAVING...");
++    if(!transport_busy())ui_draw();
++    int rc=project_save_impl(slot,name);
++    fg_save_status=rc?2:0;ui.force=1;return rc;
+ }
+ static int project_save(uint32_t slot) { return project_save_as(slot, 0); }
+ static void project_cur_name(char *b) { str_cpy(b, proj_name, PROJ_NAME_LEN + 1u); }   /* b: 13 bytes */
+@@ -1966,7 +1972,7 @@
+ static uint8_t pj_dirty __attribute__((section(".pool")));
+ static void project_clean(void)                     /* a save or a load: the music is proj_cur's */
+ {
+-    pj_clean = autosave_sig();
++    fg_save_status=0;pj_clean = autosave_sig();
+     pj_dirty = 0;
+     pj_at = fm1_ms | 1u;
+     favorites.factory[15][0] = (uint8_t)(proj_cur < 4u ? proj_cur + 1u : 0u);
+@@ -1987,6 +1993,14 @@
+     pj_at = 0;
+     return project_dirty();
+ }
++static unsigned fg_project_status(void){
++    return fg_save_status==1?2:fg_save_status==2?3:!fg_save_ready()?4:proj_cur>=3||project_dirty()?1:0;
++}
++static void fg_project_label(char *b){
++    if(proj_cur>=3){str_cpy(b,"NEW",16);return;}
++    b[0]='A'+proj_cur;b[1]=' ';project_cur_name(b+2);
++    if(!b[2])str_cpy(b+2,"PROJECT",14);
++}
+ static uint32_t project_mark(void)
+ {
+     return proj_cur < 4u ? ('A' + proj_cur) | (uint32_t)project_dirty() << 8 : 0u;
+@@ -2002,7 +2016,7 @@
+         return;
+     }
+     pj_clean = 0;
+-    if (k >= 1u && k <= 4u && project_used(k - 1u)) {
++    if (k >= 1u && k <= 3u && project_used(k - 1u)) {
+         proj_cur = (uint8_t)(k - 1u);
+         memcpy(&pj_clean, &favorites.factory[15][1], 4);
+     }
+--- a/firmware/src/settings_persist.c
++++ b/firmware/src/settings_persist.c
+@@ -171,6 +171,8 @@
+     (void)settings_import_per(&p, sizeof p);
+     memcpy(rec_track_prefs, s->room + SKS_REC_TRACK_OFFSET, sizeof rec_track_prefs);
+     memcpy(mch_extra, s->room + SKS_MIDI_EXTRA_OFFSET, sizeof mch_extra);
++    fg_usb_level=0;
++    if(s->room[3]>=0xD0&&s->room[3]<=0xD7)fg_usb_level=s->room[3]-0xD0;
+     if(s->room[0]==0xB2){
+         groove_advanced=s->room[1]&1u;
+         groove_favs=0;
+@@ -185,7 +187,7 @@
+  * feature absent from this build. No save-on-boot or extra flash writes. (2.0) An SKS1 */
+ static void settings_export(sks_t *s)
+ {
+-    s->room[0]=0xB2;
++    s->room[0]=0xB2;s->room[3]=(uint8_t)(0xD0+fg_usb_level);
+     s->room[1]=groove_advanced|(groove_favs<<1);
+     s->room[2]=(uint8_t)(0xA0u+fg_rec_start);
+     s->magic = SKS_MAGIC;
+--- a/firmware/src/ui.c
++++ b/firmware/src/ui.c
+@@ -46,6 +46,8 @@
+ static uint32_t up_count(void);
+ static uint32_t up_nth(uint32_t n);
+ static uint32_t up_rank(uint32_t slot);
++static unsigned up_category(uint32_t k);
++static int up_set_category(uint32_t k,unsigned cat);
+ static uint32_t up_engine(uint32_t k);
+ static void up_name(uint32_t k, char *b);
+ static void up_slot_label(char *b, uint32_t k);
+@@ -121,6 +123,9 @@
+ static void scene_store(uint32_t s);
+ static int stage_pending(void);
+ static void project_cur_name(char *b);
++static unsigned fg_project_status(void);
++static void fg_project_label(char *b);
++static uint8_t fg_save_status;
+ static uint32_t project_mark(void);   /* (Skiff U3, A2) project.c: the slot's letter ('A'..'D', 0 none) | changed << 8 */
+ static int project_dirty(void);
+ static int project_changed(void);
+@@ -2332,7 +2337,17 @@
+     uint32_t list = ui.preset_lists[song.sel % NTRK];
+     return list ? list - 1u : ui_ptag ? ui_ptag + 1u : favorites.filter;
+ }
+-static const char *const LIST_NAME[PT_N + 1] = {"ALL", "FAVORITES", "BASS", "LEADS", "PADS", "KEYS", "PLUCKS", "DRUMS", "FX"};
++#define CAT_EDITS (PT_N+1u)
++static const char *const LIST_NAME[PT_N + 2] = {"ALL", "FAVORITES", "BASS", "LEADS", "PADS", "KEYS", "PLUCKS", "DRUMS", "FX","J EDITS"};
++/* Preserve existing category IDs in saves; J EDITS is displayed after FAVORITES. */
++static unsigned cat_order(unsigned cat){return cat==CAT_EDITS?2u:cat>=2u?cat+1u:cat;}
++static unsigned cat_from_order(unsigned pos){return pos==2u?CAT_EDITS:pos>2u?pos-1u:pos;}
++static void cat_turn(int steps,int wrap){
++    int p=(int)cat_order(list_mode());
++    p=wrap?(p+(steps>0?1:PT_N+1))%(PT_N+2):clamp(p+steps,0,PT_N+1);
++    ui.preset_lists[song.sel%NTRK]=(uint8_t)(1+cat_from_order(p));ui.force=1;
++}
++
+ /* TOUT follows the family keys, then unclassified factory sounds and user slots.
+  * Within a family, preserve ENGINE_ORDER and each engine's factory numbering. */
+ static uint32_t preset_family(uint32_t e, uint32_t k)
+@@ -2419,7 +2434,8 @@
+ static int preset_in_list(uint32_t e,uint32_t k){
+     uint32_t f=browse_engine(),list=list_mode(),actual=e<NENGINES?e:up_engine(k);
+     if(!eng_allowed(song.sel,actual)||(f<NENGINES&&actual!=f))return 0;
+-    if(list>1u)return e<NENGINES&&(*preset_get(ENGINES[e],k)).tag==list-1u;
++    if(list==CAT_EDITS)return e==NENGINES;
++    if(list>1u)return (e<NENGINES?(*preset_get(ENGINES[e],k)).tag:up_category(k))==list-1u;
+     return !list||favorite_has(e,k);
+ }
+ static uint32_t preset_pos(uint32_t *total){
+--- a/firmware/src/ui_blocks.c
++++ b/firmware/src/ui_blocks.c
+@@ -135,7 +135,7 @@
+     uint16_t ic;
+     int mark = head_mark(mk);                        /* ((Skiff phase 5) SONG ON, the pattern edited) */
+     head_fx_scope(scope);
+-    project_cur_name(pn);                            /* (HOME's title) */
++    fg_project_label(pn);                            /* (HOME's title) */
+     if (song.playing) {                              /* (in time: REV, PING, RAND count up too) */
+         fmt_int(pos, (int32_t)(seq_at(t) / 16u) + 1);
+         str_cpy(pos + str_len(pos), ".", 2);
+@@ -156,7 +156,7 @@
+           (uint32_t)(song.octave + 8) * 11u +
+           (uint32_t)batt_shown() * 7777u + 0xB10C5u +
+           str_hash(9u + (uint32_t)ui.home, head_title(pn)) +   /* (the title) */
+-          str_hash(0u, scope) +
++          str_hash(0u, scope) + (ui.home?str_hash(fg_project_status()*1297u,pn):0u) +
+           (mark ? str_hash(3u + song.sel, mk) : 0u) + project_mark() * 104729u +
+           (s_n ? s_n * 31u + 240u * s_at / s_n * 7919u + s_k : 0u);
+     ui.roll_bpm = song.g[G_BPM];                      /* (no rolling digits: none left to finish in another style) */
+@@ -226,6 +226,15 @@
+         int32_t r = HEAD_BAT_X - 4;                     /* project's name); the battery after it, at every level (#5), */
+         char h[24];                                     /* also fits REVERB SEND TONE without truncation */
+         draw_battery(HEAD_BAT_X);
++        if(ui.home&&!ui.shift&&!fr.on){
++            unsigned status=fg_project_status();
++            const char *st=((const char*const[]){"SAVED","UNSAVED","SAVING","SAVE FAILED","RAM ONLY"})[status];
++            text_fit(h,sizeof h,pn,&AF_S,r-lx);
++            cv_text_r(r,0,&AF_S,h,T_TEXT,T_BG);
++            text_fit(h,sizeof h,st,&AF_S,r-lx);
++            cv_text_r(r,11,&AF_S,h,status?T_ACCENT:T_MID,T_BG);
++            goto head_done;
++        }
+         text_fit(h,sizeof h,head_title(pn),&AF_S,r-lx-(scope[0]?text_w(&AF_S,scope)+5:0));   /* ((U5) SHIFT's map) */
+         x = r;
+         if (h[0]) {
+@@ -259,6 +268,7 @@
+         if (song.octave)
+             head_group(x, lx + 8);                     /* (#70) stay clear of the BPM */
+     }
++head_done:
+     if (s_n) {                                        /* ((2.5, the user's 2B) a song playing: the strip, where it is; */
+         uint32_t e, x;                                /* a notch at each of its track's entries' ends */
+         /* Grow into the existing header/card gap, without covering text. */
+--- a/firmware/src/ui_draw.c
++++ b/firmware/src/ui_draw.c
+@@ -1,4 +1,4 @@
+-#define FG_VERSION "BETA 9.3"
++#define FG_VERSION "BETA 9.4"
+ /* SPDX-License-Identifier: GPL-3.0-only
+  * Copyright (C) 2026 Leo Kuroshita (@kurogedelic), HÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Â ÃƒÂ¢Ã¢â€šÂ¬Ã¢â€žÂ¢ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â‚¬Å¾Ã‚Â¢ÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚Â ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¾Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Â ÃƒÂ¢Ã¢â€šÂ¬Ã¢â€žÂ¢ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã¢â‚¬Â¦Ãƒâ€šÃ‚Â¡ÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€¦Ã‚Â¡ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¼gelton Instruments */
+ /* Felucca UI drawing: the header, the four knob cards, the footer (steps + engine / preset / page)
+--- a/firmware/src/ui_graph.c
++++ b/firmware/src/ui_graph.c
+@@ -1927,7 +1927,8 @@
+         else
+             str_cpy(nm, "--", sizeof nm);            /* ((2.0) an OLD FORMAT one too: up_name's label in here grew
+                                                       * draw_graph by about 300 B; LOAD and SAVE's question name it) */
+-        list_row(LIST_Y(row), k == ui.uslot, tag, T_MID, nm, used ? T_TEXT : T_DIM, 232);
++        list_row(LIST_Y(row), k == ui.uslot, tag, T_MID, nm, used ? T_TEXT : T_DIM, 174);
++        if(used){unsigned cat=up_category(k);cv_text_r(232,LIST_Y(row)+2,&AF_S,cat?preset_family_label(cat):"OTHER",k==ui.uslot?T_INK:T_MID,k==ui.uslot?T_THEME:T_SURF);}
+     }
+ }
+ /* (Skiff phase 5) SAVE > PATTERNS, the pool view, as the chosen mockup draws it (design/mock_p5.py pool): the 64
+--- a/firmware/src/ui_input.c
++++ b/firmware/src/ui_input.c
+@@ -1913,7 +1913,7 @@
+     }
+     if (pg->graph == GR_BROWSE) {
+         if (!slot) {
+-            ui.preset_lists[song.sel%NTRK]=(uint8_t)(1+clamp((int32_t)list_mode()+steps,0,PT_N));
++            cat_turn(steps,0);
+             ui.force=1;
+         } else if (slot==1u) {
+             uint32_t total, pos=preset_pos(&total);
+@@ -3352,8 +3352,8 @@
+         if(shift_held() && (ui.home || cur_page()->graph==GR_BROWSE)){
+             shift_mark();home_long=0;
+             {
+-                int cat=((int)list_mode()+(s>0?1:PT_N))%(PT_N+1);
+-                edit_family(cat<2?cat+PT_N-1:cat-2);
++                cat_turn(s,1);
++                if(ui.home){for(unsigned i=0;i<NPAGES;i++)if(PAGES[i].graph==GR_BROWSE){ui.home=0;ui.page=i;page_entered();break;}}
+                 ui.force=1;
+             }
+         }else if (shift_held() && sel_shift(s)) {             /* ((2.0) SHIFT + PRESETS on NOTES, FEEL: the selection, a */
+@@ -3399,6 +3399,17 @@
+             ui.hot_col = (uint8_t)k;
+             ui.hot_t = 40;
+             continue;
++        }
++        if(shift_held()&&!mom_down()&&!ui.home&&pg->graph==GR_USER&&k==0){
++            shift_mark();home_long=0;
++            if(!up_used(ui.uslot))ui_message("EMPTY SLOT");
++            else if(transport_busy())ui_message("STOP TO EDIT");
++            else {
++                unsigned c=(up_category(ui.uslot)+(s>0?1:PT_N-1))%PT_N;
++                int rc=up_set_category(ui.uslot,c);
++                ui_message(rc==0||rc==3?(c?preset_family_label(c):"OTHER"):"CATEGORY SAVE FAILED");
++            }
++            ui.force=1;continue;
+         }
+         if(shift_held()&&!mom_down()&&!ui.home&&pg->graph==GR_ROLL&&
+            (k||s>0||grid_on()) && (k!=3||grid_on())){
+--- a/firmware/src/ui_menu.c
++++ b/firmware/src/ui_menu.c
+@@ -446,8 +446,13 @@
+     cv_blit(0,H_HEAD);
+     cv_begin(240,240-H_HEAD-112,T_BG);
+     fg_diag_row(3,"CPU VOICE CUTS",fg_diag_shed());
+-    fg_diag_row(27,"VOICE REUSES",voice_steals);
+-    fg_diag_row(51,"EDITS / 32",fg_edit_used());
++    fg_diag_row(23,"VOICE REUSES",voice_steals);
++#if defined(FG_HW_METRICS) && FELUCCA_UAC
++    {char b[16];fmt_int(b,(int32_t)(uac.underruns+uac.overruns));
++    cv_text(8,44,&AF_S,"USB XRUNS",T_TEXT);cv_text_r(108,44,&AF_S,b,T_THEME,T_BG);
++    fmt_int(b,(int32_t)fg_usb_clips);cv_text(124,44,&AF_S,"CLIPS",T_TEXT);cv_text_r(232,44,&AF_S,b,T_THEME,T_BG);}
++#endif
++    fg_diag_row(55,"EDITS / 32",fg_edit_used());
+ #if defined(FG_HW_METRICS) && FELUCCA_CPU2
+     if(fm1_c1_gave_up)cv_text(8,72,&AF_S,fm1_c1_gave_up==1?"CORE 2: MAILBOX FAIL":"CORE 2: TIMEOUT",T_ACCENT);
+     else
+--- a/firmware/src/upreset.c
++++ b/firmware/src/upreset.c
+@@ -379,6 +379,22 @@
+ /* the selected part's sound -> slot k (no pattern: the fields stay 0); name 0 or "": the automatic name
+  * (up_auto_name); up_put's result. ((2.0, #20) Stored, the track's sound is the slot's: on it as a LOAD would put it,
+  * its name on HOME, kept by a project and by RESTORE LAST, brought up to date at once) */
++static unsigned up_category(uint32_t k){
++    if(!up_used(k))return 0;
++    const __typeof__(up_bank[0].fx[0]) *m=&up_bank[k/UP_PER_BANK].fx[k%UP_PER_BANK];
++    unsigned e=up_rec(k)->engine;
++    if(m->fx3[0]==0x94&&m->fx3[1]<PT_N)return m->fx3[1];
++    if(m->tag==0xD6&&e<NENGINES&&m->origin<ENGINES[e]->npresets)
++        return preset_get(ENGINES[e],m->origin)->tag;
++    return 0; /* older standalone records did not store their source */
++}
++static int up_set_category(uint32_t k,unsigned cat){
++    if(!up_used(k)||cat>=PT_N||transport_busy())return 1;
++    up_rec_t r=*up_rec(k);
++    __typeof__(up_bank[0].fx[0]) m=up_bank[k/UP_PER_BANK].fx[k%UP_PER_BANK];
++    m.fx3[0]=0x94;m.fx3[1]=cat;
++    return up_put_ex(k,&r,&m);
++}
+ static int up_store_ex(uint32_t k, const char *name,unsigned origin)
+ {
+     up_rec_t r;
+@@ -409,7 +425,9 @@
+         __typeof__(up_bank[0].fx[0]) meta={0};
+         meta.tag=0xD6;meta.origin=origin;
+         memcpy(meta.rack,rack_knob[song.sel],4);memcpy(meta.clean,clean_knob[song.sel],4);
+-        memset(meta.fx3,0,4);meta.eq=ae_mode[song.sel];
++        unsigned u=user_of(TSEL),e=TSEL->eng_req,p=TSEL->preset;
++        unsigned cat=u<UP_SLOTS?up_category(u):e<NENGINES&&p<ENGINES[e]->npresets?preset_get(ENGINES[e],p)->tag:0;
++        meta.fx3[0]=0x94;meta.fx3[1]=cat<PT_N?cat:0;meta.eq=ae_mode[song.sel];
+         int rc = up_put_ex(k, &r,&meta);                         /* the record first, then its FM6 patch (up_fm6.c) */
+         if ((rc == 0 || rc == 3) && r.engine == ENGI_FM6) {
+             int u = upf_store(k, (uint32_t)(TSEL - trk));
+--- a/firmware/src/usb.c
++++ b/firmware/src/usb.c
+@@ -1196,8 +1196,16 @@
+ }
+ #endif
+ 
++static uint32_t fg_usb_clips;
++static uint32_t fg_usb_gain=65536;
++static inline uint32_t fg_usb_tick(void){
++    static const uint32_t gains[]={65536,65536,46396,32846,23253,16462,8250,4135};
++    int32_t target=gains[fx_usb_fixed?fg_usb_level%8:0];
++    fg_usb_gain+=clamp(target-(int32_t)fg_usb_gain,-256,256);return fg_usb_gain;
++}
+ static inline int32_t uac_s16(int32_t v)
+ {
++    if(v>32767||v< -32768)fg_usb_clips++;
+     return v > 32767 ? 32767 : v < -32768 ? -32768 : v;
+ }
+ /* (2.5, #110) USB's 16-bit word: the master v (Q15) and its 7 bits below (fx.c dac_lo), rounded with a triangular
+@@ -1208,6 +1216,7 @@
+ static inline int32_t uac_dith(int32_t v, uint32_t lo)
+ {
+     int32_t x = v * 128 + (int32_t)lo;
++    if(fg_usb_gain!=65536){x=mulq16(x,fg_usb_gain);v=x>>7;lo=x&127;}
+     if (!lo)
+         return v;
+     uac_rng = uac_rng * 1664525u + 1013904223u;
+@@ -1266,7 +1275,7 @@
+         return;
+     }
+     for (i = 0; i < n; i++) {
+-        uint32_t s = h & (RS_H - 1u);
++        uint32_t s = h & (RS_H - 1u);fg_usb_tick();
+         int16_t l = (int16_t)uac_s16(uac_dith(out[2u * i], lo[2u * i])),   /* ((2.5, #110)) */
+                 r = (int16_t)uac_s16(uac_dith(out[2u * i + 1u], lo[2u * i + 1u]));
+         rs.l[s] = rs.l[s + RS_H] = l;
+@@ -1342,9 +1351,11 @@
+         (void)out;
+     }
+ #else
+-    for (i = 0; i < n; i++)
++    for (i = 0; i < n; i++){
++        fg_usb_tick();
+         ua_ring[(w + i) & (UA_N - 1u)] = (uint32_t)(uint16_t)uac_s16(uac_dith(out[2u * i], lo[2u * i])) |
+                                          (uint32_t)(uint16_t)uac_s16(uac_dith(out[2u * i + 1u], lo[2u * i + 1u])) << 16;
++    }
+ #endif
+     RING_PUBLISH();
+     ua_w = w + n;
