@@ -215,15 +215,6 @@
          b[i] = mulq16(b[i], (uint32_t)g << 1);
      }
      pf.mg[k] = g;
-@@ -812,7 +814,7 @@
-     }
-     if (((pf.act >> PF_GATE) & 1u) || pf.gg != 32768)
-         perf_gate(bl, br, n);
--    pf.busy = pf.act || pf.mode != BM_NONE || pf.w || pf.la || pf.ha || pf.cw || pf.td || pf.mute || perf_k[0] ||
-+    pf.busy = (pf.act&((1u<<PF_M1)-1u)) || pf.mode != BM_NONE || pf.w || pf.la || pf.ha || pf.cw || pf.td || perf_k[0] ||
-               perf_k[1] || perf_k[2] || pf.gg != 32768 || pf.dd || pf.dfb;
- }
- 
 --- a/firmware/src/project.c
 +++ b/firmware/src/project.c
 @@ -1462,7 +1462,7 @@
@@ -283,15 +274,6 @@
      }
 --- a/firmware/src/settings_persist.c
 +++ b/firmware/src/settings_persist.c
-@@ -171,6 +171,8 @@
-     (void)settings_import_per(&p, sizeof p);
-     memcpy(rec_track_prefs, s->room + SKS_REC_TRACK_OFFSET, sizeof rec_track_prefs);
-     memcpy(mch_extra, s->room + SKS_MIDI_EXTRA_OFFSET, sizeof mch_extra);
-+    fg_usb_level=0;
-+    if(s->room[3]>=0xD0&&s->room[3]<=0xD7)fg_usb_level=s->room[3]-0xD0;
-     if(s->room[0]==0xB2){
-         groove_advanced=s->room[1]&1u;
-         groove_favs=0;
 @@ -185,7 +187,7 @@
   * feature absent from this build. No save-on-boot or extra flash writes. (2.0) An SKS1 */
  static void settings_export(sks_t *s)
