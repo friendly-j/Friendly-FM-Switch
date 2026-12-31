@@ -1,0 +1,135 @@
+name: Friendly Groovebox FM-1 physical beta 9.5 memory headroom
+on:
+  workflow_dispatch:
+  push:
+    branches: [codex/fm1-beta95]
+    paths: ['beta95/**', '.github/workflows/beta95.yml']
+permissions:
+  contents: read
+jobs:
+  verify:
+    strategy:
+      fail-fast: false
+      matrix:
+        board: [fm1]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: lelacnoir-lab/Sillage
+          ref: c8c65afbbe1fd0b159a6b2cebef59c7569a4928b
+          path: sillage
+          persist-credentials: false
+      - name: Apply verified overlay chain and new Beta 9 changes
+        working-directory: sillage
+        run: |
+          python3 ../groove/apply.py
+          python3 ../six/apply.py
+          python3 ../six/persistent.py
+          python3 ../beta3/bank_guard.py
+          python3 ../beta3/session.py
+          python3 ../beta/apply.py
+          python3 ../beta2/apply.py
+          python3 ../beta3/apply.py
+          python3 ../beta4/apply.py
+          python3 ../beta5/prune.py
+          python3 ../beta5/effects.py
+          python3 ../beta6/apply.py
+          python3 ../beta6-shortcuts/apply.py
+          python3 ../stress61/apply.py
+          python3 ../clean61/apply.py
+          python3 ../omni61/apply.py
+          sed 's/^int main(void)/int upstream_main(void)/' tests/ui_test.c > tests/host_ui.inc
+          python3 ../beta7/apply.py
+          python3 ../beta71/apply.py
+          python3 ../beta72/apply.py
+          python3 ../beta73/apply.py
+          python3 ../beta74/apply.py
+          python3 ../beta75/apply.py
+          python3 ../beta8/apply.py
+          python3 ../beta9/apply.py
+          python3 ../beta9/import_rates.py
+          python3 ../beta91/apply.py
+          python3 ../beta92/apply.py
+          python3 ../beta93/apply.py
+          python3 ../beta94/apply.py
+          python3 ../beta95/apply.py
+      - name: Verify all user slots, undo/redo, storage rollback and six-track stress
+        working-directory: sillage
+        run: |
+          for t in ../beta95/test ../beta93/sweep; do
+            clang -O1 -std=gnu11 -w -DFELUCCA_CDC=0 -DGROOVE_HOST=1 -Itests -Igenerated -Ifirmware/src -Ifirmware/hal -fsanitize=address,undefined -fno-sanitize-recover=all "$t.c" -lm -o /tmp/fgtest
+            /tmp/fgtest
+          done
+          clang -O1 -std=gnu11 -w -Ifirmware/src -fsanitize=address,undefined -fno-sanitize-recover=all ../beta95/storage_test.c -o /tmp/fgstorage
+          /tmp/fgstorage
+          clang -O2 -std=gnu11 -w -DFELUCCA_CDC=0 -DGROOVE_HOST=1 -Itests -Igenerated -Ifirmware/src -Ifirmware/hal -fsanitize=address,undefined -fno-sanitize-recover=all ../beta94/stress.c -lm -o /tmp/fgstress
+          /tmp/fgstress
+          python3 ../beta9/test_rates.py
+          python3 -c 'from pathlib import Path; Path("/tmp/editor.js").write_text(Path("web/editor.html").read_text().split("<script>",1)[1].split("</script>",1)[0])'
+          node --check /tmp/editor.js
+      - name: Install Sillage's Linux compiler
+        working-directory: sillage
+        run: |
+          bash tools/get_toolchain.sh "$RUNNER_TEMP/jieli"
+          echo "JIELI_TOOLCHAIN=$RUNNER_TEMP/jieli/toolchain" >> "$GITHUB_ENV"
+      - name: Compile with upstream memory limits and check the package
+        working-directory: sillage
+        env:
+          TARGET: ${{ matrix.board }}
+        run: |
+          export AC79_SDK="$PWD/sdk" FELUCCA_ICONS=0
+          if [[ "$TARGET" == smk37 ]]; then
+            sed "s/'--board','fm1'/'--board','smk37','--model','pro'/" recompiler-fm1.sh > build-pro.sh
+            bash build-pro.sh
+          else
+            bash recompiler-fm1.sh
+          fi
+          python3 - <<'PY'
+          import os,sys,hashlib
+          from pathlib import Path
+          sys.path.insert(0,'tools')
+          import fm1_install as f
+          board=os.environ['TARGET']
+          name,identity={'fm1':('felucca','FM-1_946391'),'smk37':('skiff-smk37','SMK-37 Pro_700')}[board]
+          data=Path('build',name+'.fwsc').read_bytes()
+          assert f.product_of(data)==identity
+          assert f.files_ok(f.logical_image(data))
+          out=Path('candidate')
+          out.mkdir()
+          prefix='Friendly-Groovebox-FM1-Beta9.5'
+          target=out/(prefix+'.fwsc')
+          app=out/(prefix+'-app.bin')
+          app.write_bytes(Path('build/felucca.bin').read_bytes())
+          target.write_bytes(data)
+          (out/'SHA256SUMS').write_text(hashlib.sha256(data).hexdigest()+'  '+target.name+'\n'+hashlib.sha256(app.read_bytes()).hexdigest()+'  '+app.name+'\n')
+          print(identity,'package checks passed. Physical beta; hardware verification pending.')
+          PY
+          cp -r LICENSE LICENSES LICENSING.md ../beta9/README.md ../beta8/FMINI-LICENSING.md candidate/
+          cp ../beta8/README.md candidate/BETA8-MINI.md
+          cp web/editor.html candidate/Friendly-Groovebox-Beta9.5-Editor.html
+          cp ../beta91/README.md candidate/BETA91-RECORDING.md
+          cp ../beta92/README.md candidate/BETA92.md
+          cp ../beta93/README.md candidate/BETA93.md
+          cp ../beta94/README.md candidate/BETA94.md
+          cp ../beta95/README.md candidate/BETA95.md
+          cp tools/fm1_sample_upload.py tools/sampleio.py candidate/
+          cp ../beta75/README.md candidate/BETA75-PAN-SUSTAIN.md
+          cp ../beta74/README.md candidate/BETA74-PERFORMANCE.md
+          cp ../beta73/README.md candidate/BETA73-OMNI.md
+          cp ../beta72/README.md candidate/BETA72-HOLD.md
+          cp ../clean61/README.md candidate/CLEAN-DEMO.md
+          cp ../beta7/waves.json candidate/OMNI-WAVE-CREDITS.json
+          cp ../six/backup.py ../six/songs.py candidate/
+          cp --parents assets/*/ATTRIBUTION.* candidate/
+          cp ../beta7/remove-acoustic.py candidate/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Friendly-Groovebox-FM1-Beta9.5
+          path: sillage/candidate/
+          if-no-files-found: error
+          retention-days: 60
