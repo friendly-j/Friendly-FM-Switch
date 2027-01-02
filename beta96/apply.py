@@ -79,7 +79,7 @@ static __attribute__((noinline)) void fg_solo_park(track_t *t,unsigned k)
     t->tail=0;t->peak=0;
     t->dist_hp=t->dist_lp1=t->dist_lp2=t->dist_dc=0;
     if(eq_live[k])eq_reset(k);
-    if(t->ins_run)ins_rest(t);
+    if(t->ins_run)AUDIO_FAR(ins_rest)(t);
     if(rack[k].running)memset(&rack[k],0,sizeof(rack_t));
     memset(&clean_state[k],0,sizeof(clean_t));
     sl[k].rec=sl[k].loop=sl[k].rec_sum=sl[k].gc=sl[k].w=0;
