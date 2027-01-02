@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [codex/fm1-beta96]
-    paths: ['beta96/**', '.github/workflows/beta96.yml']
+    paths: ['beta96/**']
 permissions:
   contents: read
 jobs:
@@ -12,6 +12,7 @@ jobs:
       fail-fast: false
       matrix:
         board: [fm1]
+        check: [host, target]
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
@@ -60,6 +61,7 @@ jobs:
           python3 ../beta95/apply.py
           python3 ../beta96/apply.py
       - name: Verify all user slots, undo/redo, storage rollback and six-track stress
+        if: matrix.check == 'host'
         working-directory: sillage
         run: |
           for t in ../beta96/test ../beta95/test ../beta93/sweep; do
@@ -76,11 +78,13 @@ jobs:
           python3 -c 'from pathlib import Path; Path("/tmp/editor.js").write_text(Path("web/editor.html").read_text().split("<script>",1)[1].split("</script>",1)[0])'
           node --check /tmp/editor.js
       - name: Install Sillage's Linux compiler
+        if: matrix.check == 'target'
         working-directory: sillage
         run: |
           bash tools/get_toolchain.sh "$RUNNER_TEMP/jieli"
           echo "JIELI_TOOLCHAIN=$RUNNER_TEMP/jieli/toolchain" >> "$GITHUB_ENV"
       - name: Compile with upstream memory limits and check the package
+        if: matrix.check == 'target'
         working-directory: sillage
         env:
           TARGET: ${{ matrix.board }}
@@ -132,6 +136,7 @@ jobs:
           cp --parents assets/*/ATTRIBUTION.* candidate/
           cp ../beta7/remove-acoustic.py candidate/
       - uses: actions/upload-artifact@v4
+        if: matrix.check == 'target'
         with:
           name: Friendly-Groovebox-FM1-Beta9.6
           path: sillage/candidate/
